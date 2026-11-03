@@ -1,0 +1,6 @@
+# IntelliJ settings
+.idea/
+*.iml
+
+# Maven build output
+target/
