@@ -1,0 +1,33 @@
+trigger:
+  branches:
+    include: ['*']
+
+pr:
+  branches:
+    include: ['*']
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  MAVEN_CACHE_FOLDER: $(Pipeline.Workspace)/.m2/repository
+
+steps:
+  - task: Cache@2
+    displayName: Cache Maven repository
+    inputs:
+      key: 'maven | "$(Agent.OS)" | **/pom.xml'
+      restoreKeys: |
+        maven | "$(Agent.OS)"
+      path: $(MAVEN_CACHE_FOLDER)
+
+  - task: Maven@4
+    displayName: mvn verify
+    inputs:
+      mavenPomFile: pom.xml
+      goals: verify
+      options: '-B -Dmaven.repo.local=$(MAVEN_CACHE_FOLDER)'
+      javaHomeOption: JDKVersion
+      jdkVersionOption: '1.17'
+      publishJUnitResults: true
+      testResultsFiles: '**/surefire-reports/TEST-*.xml'
