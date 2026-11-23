@@ -9,6 +9,7 @@ import com.erp.core.SearchObserver;
 
 import java.util.ArrayDeque;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -17,24 +18,30 @@ import java.util.PriorityQueue;
 public final class Dijkstra implements PathFinder {
     private record Arrival(int node, double seconds) {}
 
-    
     @Override
     public Route find(RoadGraph graph, GraphOverlay overlay, int from, int to, SearchObserver observer) {
+        return findFromAny(graph, overlay, List.of(from), to, observer);
+    }
+
+    static Route findFromAny(RoadGraph graph, GraphOverlay overlay, Collection<Integer> sourceNodes,
+                             int to, SearchObserver observer) {
         int nodeCount = graph.nodeCount();
-        Objects.checkIndex(from, nodeCount);
         Objects.checkIndex(to, nodeCount);
 
         double[] bestTime = new double[nodeCount];
         Arrays.fill(bestTime, Double.POSITIVE_INFINITY);
-        bestTime[from] = 0.0;
         Edge[] previous = new Edge[nodeCount];
 
         PriorityQueue<Arrival> queue = new PriorityQueue<>(Comparator.comparingDouble(Arrival::seconds));
-        queue.add(new Arrival(from, 0.0));
+        for (int source : sourceNodes) {
+            Objects.checkIndex(source, nodeCount);
+            if (bestTime[source] != 0.0) {
+                bestTime[source] = 0.0;
+                queue.add(new Arrival(source, 0.0));
+            }
+        }
         int visitedNodes = 0;
-        
-
-        int frontierSize = 1;
+        int frontierSize = queue.size();
         observer.frontierChanged(frontierSize);
 
         while (!queue.isEmpty()) {
@@ -49,7 +56,7 @@ public final class Dijkstra implements PathFinder {
             observer.nodeVisited(node, current.seconds());
             if (node == to) {
                 ArrayDeque<Edge> path = new ArrayDeque<>();
-                for (int step = to; step != from; step = previous[step].from()) {
+                for (int step = to; previous[step] != null; step = previous[step].from()) {
                     path.addFirst(previous[step]);
                 }
                 return new Route(List.copyOf(path), current.seconds(), visitedNodes);
