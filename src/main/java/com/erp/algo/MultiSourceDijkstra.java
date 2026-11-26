@@ -11,10 +11,7 @@ import java.util.Optional;
 public final class MultiSourceDijkstra {
     public record Result(int sourceNode, Route route) {}
 
-    /**
-     * Searches from all candidate nodes at once. Returns empty if none can reach the destination.
-     * If several candidates tie, any one of the fastest can be returned.
-     */
+    
     public Optional<Result> find(RoadGraph graph, GraphOverlay overlay, Collection<Integer> sourceNodes,
                                  int destination) {
         Route route = Dijkstra.findFromAny(graph, overlay, sourceNodes, destination, SearchObserver.NONE);
