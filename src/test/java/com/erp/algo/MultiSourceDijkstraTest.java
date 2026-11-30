@@ -90,4 +90,50 @@ class MultiSourceDijkstraTest {
         assertTrue(result.route().edges().isEmpty());
         assertEquals(1, result.route().visitedNodes());
     }
+
+    @Test
+    void findsTheHospitalWithTheShortestTravelTimeNotTheClosestInAStraightLine() {
+        RoadGraph graph = TestGraphs.oneWayTrap();
+        // Node 3 is closer to the patient in a straight line, but takes 130 s; node 2 takes 60 s.
+        var result = search.findNearestTarget(graph, GraphOverlay.EMPTY, TestGraphs.Patient, List.of(3, 2))
+                .orElseThrow();
+
+        assertEquals(TestGraphs.Patient, result.sourceNode());
+        assertEquals(2, result.targetNode());
+        assertEquals(60.0, result.route().totalSeconds());
+        assertEquals(List.of(2), result.route().edges().stream().map(Edge::to).toList());
+    }
+
+    @Test
+    void nearestTargetAvoidsClosedStreets() {
+        RoadGraph graph = TestGraphs.oneWayTrap();
+        ScenarioOverlay overlay = new ScenarioOverlay();
+        overlay.closeStreet(graph, graph.outgoing(TestGraphs.Ambulance_B).get(0));
+
+        var result = search.findNearestTarget(graph, overlay, TestGraphs.Patient, List.of(3, 2)).orElseThrow();
+
+        assertEquals(3, result.targetNode());
+        assertEquals(130.0, result.route().totalSeconds());
+    }
+
+    @Test
+    void theStartItselfIsTheNearestTargetWhenItIsOne() {
+        var result = search.findNearestTarget(TestGraphs.smallGrid(), GraphOverlay.EMPTY, 4, List.of(8, 4))
+                .orElseThrow();
+
+        assertEquals(4, result.targetNode());
+        assertEquals(0.0, result.route().totalSeconds());
+    }
+
+    @Test
+    void returnsNoTargetWhenNoneIsGivenOrReachable() {
+        RoadGraph graph = TestGraphs.oneWayTrap();
+        ScenarioOverlay overlay = new ScenarioOverlay();
+        for (var edge : graph.outgoing(TestGraphs.Patient)) {
+            overlay.close(edge.id());
+        }
+
+        assertTrue(search.findNearestTarget(graph, GraphOverlay.EMPTY, 0, List.of()).isEmpty());
+        assertTrue(search.findNearestTarget(graph, overlay, TestGraphs.Patient, List.of(2, 3)).isEmpty());
+    }
 }
