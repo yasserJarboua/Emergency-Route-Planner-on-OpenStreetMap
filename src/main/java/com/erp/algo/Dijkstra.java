@@ -8,6 +8,7 @@ import com.erp.core.Route;
 import com.erp.core.SearchObserver;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
@@ -19,9 +20,97 @@ import java.util.function.IntPredicate;
 public final class Dijkstra implements PathFinder {
     private record Arrival(int node, double seconds) {}
 
+    /**
+     * Result of a search that settles every node within a time limit.
+     * {@code seconds[n]} is the travel time to node n ({@code +Infinity} when it is beyond the limit or
+     * unreachable); {@code origin[n]} is the source node that reaches n first ({@code -1} when none does).
+     */
+    public record Tree(double[] seconds, int[] origin, int visitedNodes) {}
+
     @Override
     public Route find(RoadGraph graph, GraphOverlay overlay, int from, int to, SearchObserver observer) {
         return findFromAny(graph, overlay, List.of(from), to, observer);
+    }
+
+    /** Travel time of one edge under the overlay ({@code +Infinity} when the edge is closed). */
+    public static double travelSeconds(GraphOverlay overlay, Edge edge) {
+        if (overlay.isClosed(edge)) {
+            return Double.POSITIVE_INFINITY;
+        }
+        return edge.seconds() / overlay.speedFactor(edge);
+    }
+
+    /**
+     * Rebuilds the route from {@code from} to {@code to} out of the parent edges of a search
+     * ({@code parent[n]} = edge used to reach n). The total time is recomputed under the overlay.
+     */
+    public static Route backtrack(Edge[] parent, int from, int to, GraphOverlay overlay, int visitedNodes) {
+        ArrayDeque<Edge> path = new ArrayDeque<>();
+        double total = 0.0;
+        for (int step = to; step != from; step = parent[step].from()) {
+            if (parent[step] == null) {
+                throw new IllegalArgumentException("Node " + to + " was not reached from " + from);
+            }
+            path.addFirst(parent[step]);
+            total += travelSeconds(overlay, parent[step]);
+        }
+        return new Route(List.copyOf(path), total, visitedNodes);
+    }
+
+    /**
+     * Settles every node reachable within {@code limitSeconds} from any of the sources (multi-source).
+     * With {@code reverse = true} the edges are followed backwards, so the times are "to the sources"
+     * instead of "from the sources".
+     */
+    public static Tree tree(RoadGraph graph, GraphOverlay overlay, int[] sourceNodes, double limitSeconds,
+                            boolean reverse) {
+        int nodeCount = graph.nodeCount();
+        List<List<Edge>> incoming = reverse ? incomingEdges(graph) : null;
+        double[] best = new double[nodeCount];
+        Arrays.fill(best, Double.POSITIVE_INFINITY);
+        int[] origin = new int[nodeCount];
+        Arrays.fill(origin, -1);
+        boolean[] settled = new boolean[nodeCount];
+
+        PriorityQueue<Arrival> queue = new PriorityQueue<>(Comparator.comparingDouble(Arrival::seconds));
+        for (int source : sourceNodes) {
+            Objects.checkIndex(source, nodeCount);
+            if (origin[source] == -1) {
+                best[source] = 0.0;
+                origin[source] = source;
+                queue.add(new Arrival(source, 0.0));
+            }
+        }
+        int visited = 0;
+        while (!queue.isEmpty()) {
+            Arrival current = queue.remove();
+            int node = current.node();
+            if (settled[node] || current.seconds() > best[node]) {
+                continue;
+            }
+            if (current.seconds() > limitSeconds) {
+                break;
+            }
+            settled[node] = true;
+            visited++;
+            List<Edge> edges = reverse ? incoming.get(node) : graph.outgoing(node);
+            for (Edge edge : edges) {
+                int next = reverse ? edge.from() : edge.to();
+                double seconds = current.seconds() + travelSeconds(overlay, edge);
+                if (seconds < best[next]) {
+                    best[next] = seconds;
+                    origin[next] = origin[node];
+                    queue.add(new Arrival(next, seconds));
+                }
+            }
+        }
+        for (int n = 0; n < nodeCount; n++) {
+            if (!settled[n]) {
+                best[n] = Double.POSITIVE_INFINITY;
+                origin[n] = -1;
+            }
+        }
+        return new Tree(best, origin, visited);
     }
 
     static Route findFromAny(RoadGraph graph, GraphOverlay overlay, Collection<Integer> sourceNodes,
@@ -104,5 +193,18 @@ public final class Dijkstra implements PathFinder {
             }
         }
         return new Route(List.of(), Double.POSITIVE_INFINITY, visitedNodes);
+    }
+
+    private static List<List<Edge>> incomingEdges(RoadGraph graph) {
+        List<List<Edge>> incoming = new ArrayList<>(graph.nodeCount());
+        for (int n = 0; n < graph.nodeCount(); n++) {
+            incoming.add(new ArrayList<>());
+        }
+        for (int n = 0; n < graph.nodeCount(); n++) {
+            for (Edge edge : graph.outgoing(n)) {
+                incoming.get(edge.to()).add(edge);
+            }
+        }
+        return incoming;
     }
 }
