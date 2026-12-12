@@ -67,6 +67,10 @@ class GraphBuilderTest {
         assertEquals(48.28, SpeedDefaults.kmh(RoadType.RESIDENTIAL, "30 mph"), 0.01);
         assertEquals(30, SpeedDefaults.kmh(RoadType.RESIDENTIAL, "walk"), 1e-9);
         assertEquals(30, SpeedDefaults.kmh(RoadType.RESIDENTIAL, null), 1e-9);
+        assertEquals(50, SpeedDefaults.kmh(RoadType.RESIDENTIAL, "50;30"), 1e-9);
+        assertEquals(48.28, SpeedDefaults.kmh(RoadType.RESIDENTIAL, "30 mph;20 mph"), 0.01);
+        assertEquals(50, SpeedDefaults.kmh(RoadType.RESIDENTIAL, "FR:50"), 1e-9);
+        assertEquals(30, SpeedDefaults.kmh(RoadType.RESIDENTIAL, "none"), 1e-9);
     }
 
     @Test

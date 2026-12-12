@@ -5458,8 +5458,4 @@
     <tag k="highway" v="secondary_link"/>
     <tag k="oneway" v="yes"/>
   </way>
-      <node id="-1" lat="33.5900" lon="-7.6300" version="1">
-        <tag k="emergency" v="ambulance_station"/>
-        <tag k="name" v="Station Test 1"/>
-      </node>
 </osm>

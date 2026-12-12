@@ -13,12 +13,38 @@ pool:
 
 variables:
   MAVEN_CACHE_FOLDER: $(Pipeline.Workspace)/.m2/repository
+  MAVEN_OPTIONS: '-B -Dmaven.repo.local=$(Pipeline.Workspace)/.m2/repository'
 
 stages:
-  - stage: BuildAndTest
-    displayName: Build and Test
+  - stage: Build
+    displayName: Build
     jobs:
-      - job: verify
+      - job: compile
+        displayName: Compile the application and the tests
+        steps:
+          - task: Cache@2
+            displayName: Cache Maven repository
+            inputs:
+              key: 'maven | "$(Agent.OS)" | **/pom.xml'
+              restoreKeys: |
+                maven | "$(Agent.OS)"
+              path: $(MAVEN_CACHE_FOLDER)
+
+          - task: Maven@4
+            displayName: mvn test-compile
+            inputs:
+              mavenPomFile: pom.xml
+              goals: test-compile
+              options: $(MAVEN_OPTIONS)
+              javaHomeOption: JDKVersion
+              jdkVersionOption: '1.17'
+              publishJUnitResults: false
+
+  - stage: Test
+    displayName: Test (unit, acceptance and visual)
+    dependsOn: Build
+    jobs:
+      - job: test
         displayName: mvn verify
         steps:
           - task: Cache@2
@@ -34,11 +60,19 @@ stages:
             inputs:
               mavenPomFile: pom.xml
               goals: verify
-              options: '-B -Dmaven.repo.local=$(MAVEN_CACHE_FOLDER)'
+              options: $(MAVEN_OPTIONS)
               javaHomeOption: JDKVersion
               jdkVersionOption: '1.17'
-              publishJUnitResults: true
+              publishJUnitResults: false
+
+          - task: PublishTestResults@2
+            displayName: Publish JUnit results
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: JUnit
               testResultsFiles: '**/surefire-reports/TEST-*.xml'
+              testRunTitle: Unit, acceptance and visual tests
+              failTaskOnFailedTests: true
 
           - task: UseDotNet@2
             displayName: Install runtime for the coverage publisher
@@ -55,9 +89,23 @@ stages:
               pathToSources: '$(Build.SourcesDirectory)/src/main/java'
               failIfCoverageEmpty: true
 
+          - bash: |
+              if [ -d target/visual-diff ] && [ -n "$(ls -A target/visual-diff)" ]; then
+                echo "##vso[task.setvariable variable=hasVisualDiff]true"
+              fi
+            displayName: Look for visual differences
+            condition: succeededOrFailed()
+
+          - task: PublishPipelineArtifact@1
+            displayName: Publish visual differences
+            condition: and(succeededOrFailed(), eq(variables['hasVisualDiff'], 'true'))
+            inputs:
+              targetPath: target/visual-diff
+              artifact: visual-diff-$(System.JobAttempt)
+
   - stage: Quality
     displayName: Quality (routing regression and A* budget)
-    dependsOn: BuildAndTest
+    dependsOn: Test
     jobs:
       - job: quality
         displayName: Routing regression and performance budget
@@ -76,17 +124,24 @@ stages:
               mavenPomFile: pom.xml
               goals: test
               options: >-
-                -B -Dmaven.repo.local=$(MAVEN_CACHE_FOLDER)
+                $(MAVEN_OPTIONS)
                 -Dtest=RoutingRegressionTest,AStarPerformanceBudgetTest
                 -Derp.astar.budgetMs=50
               javaHomeOption: JDKVersion
               jdkVersionOption: '1.17'
-              publishJUnitResults: true
+              publishJUnitResults: false
+
+          - task: PublishTestResults@2
+            displayName: Publish quality results
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: JUnit
               testResultsFiles: '**/surefire-reports/TEST-*.xml'
               testRunTitle: Quality
+              failTaskOnFailedTests: true
 
   - stage: Package
-    displayName: Package (installers and GitHub Release)
+    displayName: Package (jpackage installers)
     dependsOn: Quality
     condition: and(succeeded(), or(eq(variables['Build.SourceBranch'], 'refs/heads/main'), startsWith(variables['Build.SourceBranch'], 'refs/tags/v')))
     variables:
@@ -144,15 +199,21 @@ stages:
               targetPath: target/installer
               artifact: installer-$(Agent.OS)
 
+  - stage: Deploy
+    displayName: Deploy (GitHub Release)
+    dependsOn: Package
+    condition: and(succeeded(), or(eq(variables['Build.SourceBranch'], 'refs/heads/main'), startsWith(variables['Build.SourceBranch'], 'refs/tags/v')))
+    jobs:
       - job: release
-        displayName: GitHub Release
-        dependsOn: installers
+        displayName: Publish the installers and the sample district
         steps:
-          - checkout: none
+          - checkout: self
 
           - task: DownloadPipelineArtifact@2
             displayName: Download the three installers
             inputs:
+              buildType: current
+              itemPattern: 'installer-*/**'
               path: $(Pipeline.Workspace)/installers
 
           - task: GitHubRelease@1
@@ -163,10 +224,13 @@ stages:
               repositoryName: $(Build.Repository.Name)
               action: create
               tagSource: gitTag
-              assets: $(Pipeline.Workspace)/installers/**/*
+              assets: |
+                $(Pipeline.Workspace)/installers/**/*
+                $(Build.SourcesDirectory)/data/district.osm
+                $(Build.SourcesDirectory)/data/README.md
 
           - task: GitHubRelease@1
-            displayName: Update the latest pre-release
+            displayName: Update the "latest" pre-release
             condition: eq(variables['Build.SourceBranch'], 'refs/heads/main')
             inputs:
               gitHubConnection: github-erp
@@ -176,4 +240,7 @@ stages:
               title: Latest build from main
               isPreRelease: true
               assetUploadMode: replace
-              assets: $(Pipeline.Workspace)/installers/**/*
+              assets: |
+                $(Pipeline.Workspace)/installers/**/*
+                $(Build.SourcesDirectory)/data/district.osm
+                $(Build.SourcesDirectory)/data/README.md

@@ -30,11 +30,11 @@ import javafx.util.Duration;
 
 
 public final class VisualiserView extends BorderPane{
-    private final TileLoader tiles;
-    private final Consumer<String> onError;
     private final MercatorViewport viewport = new MercatorViewport();
     private final MapView left = new MapView(viewport);
     private final MapView right = new MapView(viewport);
+    private final TileLayer leftTiles;
+    private final TileLayer rightTiles;
     private final Label leftCounter = new Label("Dijkstra");
     private final Label rightCounter = new Label("A*");
     private final Label hint = new Label("Load an area first.");
@@ -53,8 +53,8 @@ public final class VisualiserView extends BorderPane{
 
     }
     public VisualiserView(TileLoader tiles, Consumer<String> onError){
-        this.tiles = tiles;
-        this.onError = onError;
+        this.leftTiles = new TileLayer(tiles, left::redraw, onError);
+        this.rightTiles = new TileLayer(tiles, right::redraw, onError);
         left.setOnViewChanged(right::redraw);
         right.setOnViewChanged(left::redraw);
         left.setOnMapClicked(this::clicked);
@@ -99,10 +99,8 @@ public final class VisualiserView extends BorderPane{
         this.aStar = null;
         leftLayer = new ExploredLayer(graph);
         rightLayer = new ExploredLayer(graph);
-        left.setLayers(List.of(new TileLayer(tiles, left::redraw, onError), new RoadLayer(graph), leftLayer,
-                new AttributionLayer()));
-        right.setLayers(List.of(new TileLayer(tiles, right::redraw, onError), new RoadLayer(graph), rightLayer,
-                new AttributionLayer()));
+        left.setLayers(List.of(leftTiles, new RoadLayer(graph), leftLayer, new AttributionLayer()));
+        right.setLayers(List.of(rightTiles, new RoadLayer(graph), rightLayer, new AttributionLayer()));
         viewport.fit(minLat, minLon, maxLat, maxLon);
         leftCounter.setText("Dijkstra");
         rightCounter.setText("A*");

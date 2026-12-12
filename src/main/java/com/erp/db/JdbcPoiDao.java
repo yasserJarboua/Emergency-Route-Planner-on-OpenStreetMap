@@ -71,18 +71,7 @@ public final class JdbcPoiDao implements PoiDao {
         }
     }
 
-    @Override
-    public List<Station> findStations(long areaId) {
-        return stations(areaId);
-    }
-
-    @Override
-    public List<Hospital> findHospitals(long areaId) {
-        return hospitals(areaId);
-    }
-
-    @Override
-    public void saveStations(long areaId, List<Station> stations) {
+    private void saveStations(long areaId, List<Station> stations) {
         try (PreparedStatement ps = c.prepareStatement(
                 "INSERT OR REPLACE INTO stations(area_id, osm_id, name, lat, lon, node) VALUES (?,?,?,?,?,?)")) {
             for (Station s : stations) {
@@ -95,8 +84,7 @@ public final class JdbcPoiDao implements PoiDao {
         }
     }
 
-    @Override
-    public void saveHospitals(long areaId, List<Hospital> hospitals) {
+    private void saveHospitals(long areaId, List<Hospital> hospitals) {
         try (PreparedStatement ps = c.prepareStatement(
                 "INSERT OR REPLACE INTO hospitals(area_id, osm_id, name, lat, lon, node) VALUES (?,?,?,?,?,?)")) {
             for (Hospital h : hospitals) {
@@ -120,7 +108,7 @@ public final class JdbcPoiDao implements PoiDao {
     }
 
     @Override
-    public List<Station> stations(long areaId) {
+    public List<Station> findStations(long areaId) {
         List<Station> result = new ArrayList<>();
         try (PreparedStatement ps = c.prepareStatement(
                 "SELECT osm_id, name, lat, lon, node FROM stations WHERE area_id = ? ORDER BY osm_id")) {
@@ -138,7 +126,7 @@ public final class JdbcPoiDao implements PoiDao {
     }
 
     @Override
-    public List<Hospital> hospitals(long areaId) {
+    public List<Hospital> findHospitals(long areaId) {
         List<Hospital> result = new ArrayList<>();
         try (PreparedStatement ps = c.prepareStatement(
                 "SELECT osm_id, name, lat, lon, node FROM hospitals WHERE area_id = ? ORDER BY osm_id")) {

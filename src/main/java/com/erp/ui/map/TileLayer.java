@@ -6,6 +6,8 @@ import com.erp.core.MapLayer;
 import com.erp.core.Viewport;
 import com.erp.geo.WebMercator;
 import java.io.ByteArrayInputStream;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -19,12 +21,23 @@ import javafx.scene.image.Image;
 public final class TileLayer implements MapLayer {
 
     private static final int MAX_WAITING = 80;
+    private static final int MAX_CACHED_TILES = 400;
 
     private final TileLoader loader;
     private final Runnable repaint;
     private final Consumer<String> onError;
-    private final Map<String, Image> images = new ConcurrentHashMap<>();
     private final Set<String> requested = ConcurrentHashMap.newKeySet();
+    private final Map<String, Image> images = Collections.synchronizedMap(
+            new LinkedHashMap<>(256, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, Image> eldest) {
+                    if (size() > MAX_CACHED_TILES) {
+                        requested.remove(eldest.getKey());
+                        return true;
+                    }
+                    return false;
+                }
+            });
     private final ExecutorService pool = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "erp-tiles");
         t.setDaemon(true);
@@ -76,9 +89,14 @@ public final class TileLayer implements MapLayer {
         pool.submit(() -> {
             try {
                 byte[] png = loader.tile(zoom, column, row);
-                images.put(key, new Image(new ByteArrayInputStream(png)));
+                Image image = new Image(new ByteArrayInputStream(png));
+                if (image.isError()) {
+                    throw new ApiException("tile " + key + " is not a valid image", 0);
+                }
+                images.put(key, image);
+                errorReported = false;
                 Platform.runLater(repaint);
-            } catch (ApiException e) {
+            } catch (ApiException | RuntimeException e) {
                 requested.remove(key);
                 if (!errorReported) {
                     errorReported = true;

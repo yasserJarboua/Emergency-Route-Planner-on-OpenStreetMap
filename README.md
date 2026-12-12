@@ -34,14 +34,22 @@ Map data © OpenStreetMap contributors. See [the sample data notes](data/README.
 mvn verify
 ```
 
-This runs the complete unit, integration and headless JavaFX test suite. API tests use a local fake server. `AcceptanceScenariosTest` checks the city download/save/offline workflow using the real district and SQLite; `AppStartupTest` launches the actual city screen headlessly and checks that hospitals are painted.
+This runs the complete unit, integration and headless JavaFX test suite. API tests use a local fake server. `AcceptanceScenariosTest` checks the city download/save/offline workflow and the dispatch-to-an-address and street-closure scenarios using the real district and SQLite; `AppStartupTest` launches the actual application headlessly, checks that hospitals are painted, and dispatches an ambulance, closes a street and reads the report from the city screen.
 
 JaCoCo reports are generated at `target/site/jacoco/index.html` and `target/site/jacoco/jacoco.xml`.
 
 ## CI and team work
 
-`azure-pipelines.yml` contains BuildAndTest and Quality stages. BuildAndTest runs verification, publishes JUnit results and publishes JaCoCo coverage. The Quality stage is reserved for P2's reference-trip and performance tests; those tests must be supplied by their owner.
+`azure-pipelines.yml` runs on every push and pull request, in five stages:
+
+- **Build** compiles the application and the tests.
+- **Test** runs `mvn verify` (unit, acceptance and headless visual tests), publishes the JUnit results with `PublishTestResults` and the JaCoCo coverage with `PublishCodeCoverageResults`, and publishes `target/visual-diff/` as a pipeline artifact when a snapshot differs.
+- **Quality** replays the reference trips in `data/reference-trips.csv` with Dijkstra, A* and bidirectional Dijkstra, and fails when an A* query on the district takes longer than 50 ms.
+- **Package** (on `main` and `v*` tags) builds the `.deb`, `.dmg` and `.msi` installers with jpackage on Ubuntu, macOS and Windows agents.
+- **Deploy** (on `main` and `v*` tags) attaches the installers and the sample district to a GitHub Release: the release of the tag for `v*` tags, and the `latest` pre-release for `main`. The `latest` release must be created once by hand on GitHub, because the pipeline edits it.
+
+The Deploy stage uses the `github-erp` GitHub service connection, which must exist in the Azure DevOps project.
 
 See [architecture](docs/architecture.md), [contracts](docs/contracts.md), [API usage](docs/api-usage.md), and [acceptance scenarios](docs/acceptance-scenarios.md).
 
-The CODEOWNERS file is a team template. Replace role placeholders with the actual GitHub handles before requiring Code Owner reviews. Release installers and the remaining dispatch/live screens belong to the remaining team integration work.
+The CODEOWNERS file is a team template. Replace role placeholders with the actual GitHub handles before requiring Code Owner reviews.

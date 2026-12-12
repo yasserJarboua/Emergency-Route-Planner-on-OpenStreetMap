@@ -12,18 +12,15 @@ Changes to `core` and `testsupport` should be reviewed with the team.
 
 ## Current record names
 
-`Station`, `Hospital`, `Ambulance` and `Incident` use the existing `nodeId` accessors. ZIP-derived dependencies use those current names. Dispatch engine, fleet and clock APIs are preserved.
+`Station`, `Hospital`, `Ambulance` and `Incident` use the existing `nodeId` accessors. `IncidentDao.save` returns the id the database assigns.
 
 ## Area and POI storage
 
 `AreaDao` saves area metadata and its graph, lists saved areas, reloads graphs and deletes areas with cascades.
 
-The original `PoiDao.saveForArea`, `findStations` and `findHospitals` methods remain supported. ZIP-style `saveStations`, `saveHospitals`, `stations` and `hospitals` are compatibility methods. District-name persistence is supplied by `JdbcPoiDao`; a legacy implementation without this capability rejects nonempty place writes explicitly.
+`PoiDao` stores stations and hospitals with `saveForArea` and reads them back with `findStations` and `findHospitals`. District-name persistence is supplied by `JdbcPoiDao`; an implementation without this capability rejects nonempty place writes explicitly.
 
-`AreaDownloadService` supports both workflows:
-
-- Original `(OsmSource, OsmImporter, AreaStore)` constructor and `getArea(BoundingBox)`, including its existing error kinds and saved-area flag.
-- Persisted `(OverpassClient, AreaDao, PoiDao)` constructor and `download`, `importFile`, `load`, `savedAreas`, `delete`. It also supports `getArea` for a stored bounding box.
+`AreaDownloadService` is built from `(OverpassClient, AreaDao, PoiDao)` and offers `download`, `importFile`, `load`, `savedAreas` and `delete`.
 
 `LoadedArea` contains area metadata, a graph, hospitals, stations and district names. Stored reloads do not call HTTP.
 

@@ -3,6 +3,7 @@ package com.erp.dispatch;
 import com.erp.core.Edge;
 import com.erp.core.RoadGraph;
 import com.erp.core.Route;
+import com.erp.geo.Haversine;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -94,11 +95,7 @@ public final class DirectionsBuilder {
 
     /** Initial compass bearing of an edge, in degrees clockwise from north (0..360). */
     private double bearing(Edge edge) {
-        double lat1 = Math.toRadians(graph.lat(edge.from()));
-        double lat2 = Math.toRadians(graph.lat(edge.to()));
-        double dLon = Math.toRadians(graph.lon(edge.to()) - graph.lon(edge.from()));
-        double y = Math.sin(dLon) * Math.cos(lat2);
-        double x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
-        return (Math.toDegrees(Math.atan2(y, x)) + 360.0) % 360.0;
+        return Haversine.bearing(graph.lat(edge.from()), graph.lon(edge.from()),
+                graph.lat(edge.to()), graph.lon(edge.to()));
     }
 }

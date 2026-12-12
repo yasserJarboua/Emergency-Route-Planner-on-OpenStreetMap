@@ -18,6 +18,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.scene.control.Label;
+import javafx.scene.control.RadioButton;
+import javafx.scene.control.TabPane;
+import javafx.scene.control.TextArea;
 import javafx.scene.image.WritableImage;
 import javafx.stage.Stage;
 import javax.imageio.ImageIO;
@@ -62,14 +65,42 @@ class AppStartupTest {
         if (app != null) app.stop();
     }
 
+    private static boolean someLabelContains(FxRobot robot, String text) {
+        AtomicBoolean found = new AtomicBoolean();
+        robot.interact(() -> found.set(robot.lookup(".label").queryAllAs(Label.class).stream()
+                .anyMatch(label -> label.getText() != null && label.getText().contains(text))));
+        return found.get();
+    }
+
+    @Test
+    void dispatchClosureAndReportsWorkFromTheCityMap(FxRobot robot) throws Exception {
+        WaitForAsyncUtils.waitFor(15, TimeUnit.SECONDS, () -> someLabelContains(robot, expectedStatus));
+        MapView map = robot.lookup("#city-map").queryAs(MapView.class);
+
+        robot.clickOn(map);
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> someLabelContains(robot, "Ambulance #"));
+
+        robot.interact(() -> robot.lookup("#mode-close").queryAs(RadioButton.class).setSelected(true));
+        robot.clickOn(map);
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> someLabelContains(robot, "Closed "));
+        AtomicReference<String> status = new AtomicReference<>();
+        robot.interact(() -> status.set(robot.lookup("#tool-status").queryAs(Label.class).getText()));
+        assertTrue(status.get().contains("ETA to the patient") || status.get().contains("no longer reach"),
+                status.get());
+
+        AtomicReference<String> report = new AtomicReference<>();
+        robot.interact(() -> {
+            TabPane tabs = robot.lookup(".tab-pane").queryAs(TabPane.class);
+            tabs.getSelectionModel().select(tabs.getTabs().stream()
+                    .filter(tab -> tab.getText().equals("Reports")).findFirst().orElseThrow());
+            report.set(robot.lookup("#report-text").queryAs(TextArea.class).getText());
+        });
+        assertTrue(report.get().contains("1 dispatches"), report.get());
+    }
+
     @Test
     void applicationReopensTheSavedCityAndPaintsHospitals(FxRobot robot) throws Exception {
-        WaitForAsyncUtils.waitFor(15, TimeUnit.SECONDS, () -> {
-            AtomicBoolean loaded = new AtomicBoolean();
-            robot.interact(() -> loaded.set(robot.lookup(".label").queryAllAs(Label.class).stream()
-                    .anyMatch(label -> label.getText().contains(expectedStatus))));
-            return loaded.get();
-        });
+        WaitForAsyncUtils.waitFor(15, TimeUnit.SECONDS, () -> someLabelContains(robot, expectedStatus));
         AtomicReference<WritableImage> image = new AtomicReference<>();
         robot.interact(() -> {
             MapView map = robot.lookup("#city-map").queryAs(MapView.class);

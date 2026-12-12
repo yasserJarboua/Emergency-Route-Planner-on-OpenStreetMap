@@ -6,6 +6,7 @@ import com.erp.core.IncidentDao;
 import com.erp.core.PoiDao;
 import com.erp.core.Station;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -41,10 +42,14 @@ public final class InMemoryDaos {
 
         private final Map<Long, Incident> incidents = new java.util.LinkedHashMap<>();
         private final List<Dispatch> dispatches = new ArrayList<>();
+        private long lastId = 0;
 
         @Override
-        public void save(Incident incident) {
-            incidents.put(incident.id(), incident);
+        public long save(Incident incident) {
+            long id = ++lastId;
+            incidents.put(id, new Incident(id, incident.areaId(), incident.nodeId(), incident.lat(), incident.lon(),
+                    incident.address(), incident.district(), incident.reportedAt()));
+            return id;
         }
 
         @Override
@@ -53,7 +58,8 @@ public final class InMemoryDaos {
         }
 
         @Override
-        public void recordDispatch(long incidentId, long ambulanceId, long hospitalId, double responseSeconds) {
+        public void recordDispatch(long incidentId, long ambulanceId, long stationId, long hospitalId,
+                                   double responseSeconds, double hospitalSeconds, Instant decidedAt) {
             if (!incidents.containsKey(incidentId)) {
                 throw new IllegalArgumentException("Unknown incident " + incidentId);
             }

@@ -1,6 +1,7 @@
 package com.erp.core;
 
 import java.net.URI;
+import java.util.function.Predicate;
 
 /**
  * The only door to the internet. Implemented by api.RateLimitedHttpClient (P1).
@@ -21,4 +22,8 @@ public interface HttpFetcher {
 
     /** POST with an application/x-www-form-urlencoded body (Overpass queries). */
     byte[] postForm(URI uri, String formBody) throws ApiException;
+
+    default byte[] postForm(URI uri, String formBody, Predicate<byte[]> cacheable) throws ApiException {
+        return postForm(uri, formBody);
+    }
 }

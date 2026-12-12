@@ -11,16 +11,12 @@ import com.erp.core.Hospital;
 import com.erp.db.Database;
 import com.erp.db.JdbcAreaDao;
 import com.erp.db.JdbcPoiDao;
-import com.erp.testsupport.TestGraphs;
 import com.erp.testsupport.SyntheticCity;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -111,56 +107,6 @@ class AreaDownloadServiceTest {
             AreaDownloadService.LoadedArea loaded = service.download("x", 1, 2, 3, 4);
             service.delete(loaded.area());
             assertTrue(service.savedAreas().isEmpty());
-        }
-    }
-
-    @Test
-    void originalPluggableWorkflowStillDownloadsOnceAndReusesItsStore() {
-        Map<AreaDownloadService.BoundingBox, AreaDownloadService.AreaData> saved = new HashMap<>();
-        AtomicInteger downloads = new AtomicInteger();
-        AreaDownloadService.AreaData data = new AreaDownloadService.AreaData(
-                TestGraphs.smallGrid(), List.of(), List.of());
-        AreaDownloadService legacy = new AreaDownloadService(box -> {
-            downloads.incrementAndGet();
-            return "<osm/>";
-        }, xml -> data, new AreaDownloadService.AreaStore() {
-            public boolean isSaved(AreaDownloadService.BoundingBox box) { return saved.containsKey(box); }
-            public AreaDownloadService.AreaData load(AreaDownloadService.BoundingBox box) { return saved.get(box); }
-            public void save(AreaDownloadService.BoundingBox box, AreaDownloadService.AreaData area) {
-                saved.put(box, area);
-            }
-        });
-        AreaDownloadService.BoundingBox box = new AreaDownloadService.BoundingBox(1, 2, 3, 4);
-        assertTrue(!legacy.getArea(box).val());
-        assertTrue(legacy.getArea(box).val());
-        assertEquals(1, downloads.get());
-    }
-
-    @Test
-    void originalWorkflowKeepsItsOfflineErrorKind() {
-        AreaDownloadService legacy = new AreaDownloadService(box -> {
-            throw new AreaDownloadService.OsmSource.OfflineException("offline");
-        }, xml -> { throw new AssertionError("Must not import while offline"); }, new AreaDownloadService.AreaStore() {
-            public boolean isSaved(AreaDownloadService.BoundingBox box) { return false; }
-            public AreaDownloadService.AreaData load(AreaDownloadService.BoundingBox box) { throw new AssertionError(); }
-            public void save(AreaDownloadService.BoundingBox box, AreaDownloadService.AreaData area) {
-                throw new AssertionError();
-            }
-        });
-        AreaDownloadService.AreaDownloadException error = assertThrows(AreaDownloadService.AreaDownloadException.class,
-                () -> legacy.getArea(new AreaDownloadService.BoundingBox(1, 2, 3, 4)));
-        assertEquals(AreaDownloadService.AreaDownloadException.Kind.OFFLINE, error.kind());
-    }
-
-    @Test
-    void getAreaAlsoWorksWithThePersistedConstructor() throws IOException {
-        try (FakeServer server = new FakeServer()) {
-            server.respondWith(200, SyntheticCity.osmXml(6, 1));
-            AreaDownloadService service = service(server);
-            AreaDownloadService.BoundingBox box = new AreaDownloadService.BoundingBox(1, 2, 3, 4);
-            assertTrue(!service.getArea(box).val());
-            assertTrue(service.getArea(box).val());
-            assertEquals(1, server.requests().size());
         }
     }
 

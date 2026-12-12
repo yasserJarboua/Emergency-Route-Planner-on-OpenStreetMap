@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -21,11 +22,11 @@ class JdbcIncidentDaoTest {
     private Database database;
     private JdbcIncidentDao dao;
 
-    private final Incident early = new Incident(1, 1, 1, 33.58, -7.62, "Boulevard Zerktouni", "Maarif",
+    private final Incident early = new Incident(0, 1, 1, 33.58, -7.62, "Boulevard Zerktouni", "Maarif",
             Instant.parse("2026-01-01T08:15:30.250Z"));
-    private final Incident late = new Incident(2, 1, 2, 33.59, -7.63, "Gauthier",
+    private final Incident late = new Incident(0, 1, 2, 33.59, -7.63, "", "Gauthier",
             Instant.parse("2026-01-01T17:40:00Z"));
-    private final Incident otherArea = new Incident(3, 2, 3, 33.60, -7.64, "Anfa",
+    private final Incident otherArea = new Incident(0, 2, 3, 33.60, -7.64, "", "Anfa",
             Instant.parse("2026-01-01T09:00:00Z"));
 
     @BeforeEach
@@ -44,26 +45,26 @@ class JdbcIncidentDaoTest {
 
     @Test
     void savesIncidentsAndFindsThemByAreaInTimeOrder() {
-        dao.save(late);
-        dao.save(otherArea);
-        dao.save(early);
+        long lateId = dao.save(late);
+        long otherAreaId = dao.save(otherArea);
+        long earlyId = dao.save(early);
 
-        assertEquals(List.of(early, late), dao.findByArea(1));
-        assertEquals(List.of(otherArea), dao.findByArea(2));
+        assertEquals(List.of(withId(early, earlyId), withId(late, lateId)), dao.findByArea(1));
+        assertEquals(List.of(withId(otherArea, otherAreaId)), dao.findByArea(2));
         assertTrue(dao.findByArea(99).isEmpty());
     }
 
     @Test
     void recordsADispatchDecisionWithItsResponseTime() throws SQLException {
-        dao.save(early);
+        long id = dao.save(early);
 
         Instant decidedAt = early.reportedAt().plusSeconds(10);
-        dao.recordDispatch(1, 5, 21, -150779200, 312.5, 95.0, decidedAt);
+        dao.recordDispatch(id, 5, 21, -150779200, 312.5, 95.0, decidedAt);
 
         try (Statement st = database.connection().createStatement();
              ResultSet rs = st.executeQuery("SELECT * FROM dispatch_decisions")) {
             assertTrue(rs.next());
-            assertEquals(1, rs.getLong("incident_id"));
+            assertEquals(id, rs.getLong("incident_id"));
             assertEquals(5, rs.getLong("ambulance_id"));
             assertEquals(21, rs.getLong("station_id"));
             assertEquals(-150779200, rs.getLong("hospital_id"));
@@ -75,9 +76,9 @@ class JdbcIncidentDaoTest {
 
     @Test
     void storesZeroWhenNoHospitalIsReachable() throws SQLException {
-        dao.save(early);
+        long id = dao.save(early);
 
-        dao.recordDispatch(1, 5, 0, 60.0);
+        dao.recordDispatch(id, 5, 0, 0, 60.0, 0.0, null);
 
         try (Statement st = database.connection().createStatement();
              ResultSet rs = st.executeQuery("SELECT hospital_id, seconds_to_hospital, decided_at FROM dispatch_decisions")) {
@@ -90,13 +91,20 @@ class JdbcIncidentDaoTest {
 
     @Test
     void rejectsADispatchForAnUnknownIncident() {
-        assertThrows(DataAccessException.class, () -> dao.recordDispatch(404, 5, 1, 60.0));
+        assertThrows(DataAccessException.class, () -> dao.recordDispatch(404, 5, 0, 1, 60.0, 0.0, null));
     }
 
     @Test
-    void rejectsTheSameIncidentIdTwice() {
-        dao.save(early);
+    void theDatabaseGivesEachIncidentANewIdEvenAfterARestart() {
+        long first = dao.save(early);
+        long afterRestart = new JdbcIncidentDao(database).save(early);
 
-        assertThrows(DataAccessException.class, () -> dao.save(early));
+        assertNotEquals(first, afterRestart);
+        assertEquals(List.of(withId(early, first), withId(early, afterRestart)), dao.findByArea(1));
+    }
+
+    private static Incident withId(Incident incident, long id) {
+        return new Incident(id, incident.areaId(), incident.nodeId(), incident.lat(), incident.lon(),
+                incident.address(), incident.district(), incident.reportedAt());
     }
 }

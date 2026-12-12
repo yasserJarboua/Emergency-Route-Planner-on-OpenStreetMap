@@ -61,4 +61,13 @@ class MigrationRunnerTest {
                 "-- a comment\nCREATE TABLE a (x INTEGER); -- trailing\n\nCREATE TABLE b (y TEXT);\n");
         assertEquals(List.of("CREATE TABLE a (x INTEGER)", "CREATE TABLE b (y TEXT)"), statements);
     }
+
+    @Test
+    void semicolonsAndDashesInsideQuotesAreKept() {
+        List<String> statements = MigrationRunner.statements(
+                "INSERT INTO t VALUES ('a;b', 'it''s -- not a comment'); -- real comment\n"
+                        + "CREATE TABLE \"x;y\" (z TEXT);");
+        assertEquals(List.of("INSERT INTO t VALUES ('a;b', 'it''s -- not a comment')",
+                "CREATE TABLE \"x;y\" (z TEXT)"), statements);
+    }
 }

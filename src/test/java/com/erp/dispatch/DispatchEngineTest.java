@@ -178,6 +178,6 @@ class DispatchEngineTest {
     }
 
     private Incident incidentAt(RoadGraph graph, int node) {
-        return new Incident(1, 1, node, graph.lat(node), graph.lon(node), "Test district", clock.now());
+        return new Incident(1, 1, node, graph.lat(node), graph.lon(node), "", "Test district", clock.now());
     }
 }

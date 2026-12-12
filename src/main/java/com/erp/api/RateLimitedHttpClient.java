@@ -8,9 +8,11 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 
 public final class RateLimitedHttpClient implements HttpFetcher {
 
@@ -23,8 +25,9 @@ public final class RateLimitedHttpClient implements HttpFetcher {
             .build();
     private final String userAgent;
     private final DiskCache cache;
-    private final long minIntervalMillis;
-    private final Map<String, Long> lastRequestAt = new HashMap<>();
+    private final long minIntervalNanos;
+    private final Map<String, Object> hostLocks = new ConcurrentHashMap<>();
+    private final Map<String, Long> lastRequestNanos = new ConcurrentHashMap<>();
 
     public RateLimitedHttpClient(String userAgent, DiskCache cache) {
         this(userAgent, cache, Duration.ofSeconds(1));
@@ -33,77 +36,91 @@ public final class RateLimitedHttpClient implements HttpFetcher {
     public RateLimitedHttpClient(String userAgent, DiskCache cache, Duration minInterval) {
         this.userAgent = userAgent;
         this.cache = cache;
-        this.minIntervalMillis = minInterval.toMillis();
+        this.minIntervalNanos = minInterval.toNanos();
     }
 
     @Override
     public byte[] get(URI uri) throws ApiException {
-        return fetch("GET", uri, null);
+        return fetch("GET", uri, null, body -> true);
     }
 
     @Override
     public byte[] postForm(URI uri, String formBody) throws ApiException {
-        return fetch("POST", uri, formBody);
+        return fetch("POST", uri, formBody, body -> true);
     }
 
-    private synchronized byte[] fetch(String method, URI uri, String body) throws ApiException {
+    @Override
+    public byte[] postForm(URI uri, String formBody, Predicate<byte[]> cacheable) throws ApiException {
+        return fetch("POST", uri, formBody, cacheable);
+    }
+
+    private byte[] fetch(String method, URI uri, String body, Predicate<byte[]> cacheable) throws ApiException {
         String key = method + " " + uri + "\n" + (body == null ? "" : body);
         Optional<byte[]> cached = cache.read(key);
         if (cached.isPresent()) {
             return cached.get();
         }
 
-        waitForTurn(uri.getHost());
+        synchronized (hostLocks.computeIfAbsent(String.valueOf(uri.getHost()), host -> new Object())) {
+            cached = cache.read(key);
+            if (cached.isPresent()) {
+                return cached.get();
+            }
 
-        HttpRequest.Builder request = HttpRequest.newBuilder(uri)
-                .timeout(Duration.ofSeconds(180))
-                .header("User-Agent", userAgent);
-        if (body == null) {
-            request.GET();
-        } else {
-            request.header("Content-Type", "application/x-www-form-urlencoded")
-                    .POST(HttpRequest.BodyPublishers.ofString(body));
-        }
+            waitForTurn(String.valueOf(uri.getHost()));
 
-        HttpResponse<byte[]> response;
-        try {
-            response = http.send(request.build(), HttpResponse.BodyHandlers.ofByteArray());
-        } catch (IOException e) {
-            throw new ApiException("Cannot reach " + uri.getHost()
-                    + ". Check the internet connection, or work offline with an area already downloaded.", e);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new ApiException("The request to " + uri.getHost() + " was interrupted.", e);
-        }
+            HttpRequest.Builder request = HttpRequest.newBuilder(uri)
+                    .timeout(Duration.ofSeconds(180))
+                    .header("User-Agent", userAgent);
+            if (body == null) {
+                request.GET();
+            } else {
+                request.header("Content-Type", "application/x-www-form-urlencoded")
+                        .POST(HttpRequest.BodyPublishers.ofString(body));
+            }
 
-        int status = response.statusCode();
-        if (status == 429) {
-            throw new ApiException(uri.getHost() + " says we are sending too many requests (429). "
-                    + "Wait a minute and try again.", status);
+            HttpResponse<byte[]> response;
+            try {
+                response = http.send(request.build(), HttpResponse.BodyHandlers.ofByteArray());
+            } catch (IOException e) {
+                throw new ApiException("Cannot reach " + uri.getHost()
+                        + ". Check the internet connection, or work offline with an area already downloaded.", e);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new ApiException("The request to " + uri.getHost() + " was interrupted.", e);
+            }
+
+            int status = response.statusCode();
+            if (status == 429) {
+                throw new ApiException(uri.getHost() + " says we are sending too many requests (429). "
+                        + "Wait a minute and try again.", status);
+            }
+            if (status >= 400) {
+                throw new ApiException(uri.getHost() + " answered with error " + status + ". Try again later.", status);
+            }
+            if (cacheable.test(response.body())) {
+                try {
+                    cache.write(key, response.body());
+                } catch (IOException ignored) {
+                }
+            }
+            return response.body();
         }
-        if (status >= 400) {
-            throw new ApiException(uri.getHost() + " answered with error " + status + ". Try again later.", status);
-        }
-        try {
-            cache.write(key, response.body());
-        } catch (IOException e) {
-        }
-        return response.body();
     }
 
     private void waitForTurn(String host) throws ApiException {
-        Long last = lastRequestAt.get(host);
+        Long last = lastRequestNanos.get(host);
         if (last != null) {
-            long wait = last + minIntervalMillis - System.currentTimeMillis();
+            long wait = last + minIntervalNanos - System.nanoTime();
             if (wait > 0) {
                 try {
-                    Thread.sleep(wait);
+                    TimeUnit.NANOSECONDS.sleep(wait);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     throw new ApiException("The request to " + host + " was interrupted.", e);
                 }
             }
         }
-        lastRequestAt.put(host, System.currentTimeMillis());
+        lastRequestNanos.put(host, System.nanoTime());
     }
 }

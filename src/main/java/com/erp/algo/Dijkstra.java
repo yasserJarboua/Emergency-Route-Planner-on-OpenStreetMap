@@ -8,7 +8,6 @@ import com.erp.core.Route;
 import com.erp.core.SearchObserver;
 
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
@@ -32,14 +31,6 @@ public final class Dijkstra implements PathFinder {
         return findFromAny(graph, overlay, List.of(from), to, observer);
     }
 
-    /** Travel time of one edge under the overlay ({@code +Infinity} when the edge is closed). */
-    public static double travelSeconds(GraphOverlay overlay, Edge edge) {
-        if (overlay.isClosed(edge)) {
-            return Double.POSITIVE_INFINITY;
-        }
-        return edge.seconds() / overlay.speedFactor(edge);
-    }
-
     static double totalSeconds(List<Edge> edges, GraphOverlay o) {
         double total = 0;
         for (Edge e : edges) {
@@ -60,20 +51,16 @@ public final class Dijkstra implements PathFinder {
                 throw new IllegalArgumentException("Node " + to + " was not reached from " + from);
             }
             path.addFirst(parent[step]);
-            total += travelSeconds(overlay, parent[step]);
+            total += overlay.cost(parent[step]);
         }
         return new Route(List.copyOf(path), total, visitedNodes);
     }
 
     /**
      * Settles every node reachable within {@code limitSeconds} from any of the sources (multi-source).
-     * With {@code reverse = true} the edges are followed backwards, so the times are "to the sources"
-     * instead of "from the sources".
      */
-    public static Tree tree(RoadGraph graph, GraphOverlay overlay, int[] sourceNodes, double limitSeconds,
-                            boolean reverse) {
+    public static Tree tree(RoadGraph graph, GraphOverlay overlay, int[] sourceNodes, double limitSeconds) {
         int nodeCount = graph.nodeCount();
-        List<List<Edge>> incoming = reverse ? incomingEdges(graph) : null;
         double[] best = new double[nodeCount];
         Arrays.fill(best, Double.POSITIVE_INFINITY);
         int[] origin = new int[nodeCount];
@@ -101,10 +88,9 @@ public final class Dijkstra implements PathFinder {
             }
             settled[node] = true;
             visited++;
-            List<Edge> edges = reverse ? incoming.get(node) : graph.outgoing(node);
-            for (Edge edge : edges) {
-                int next = reverse ? edge.from() : edge.to();
-                double seconds = current.seconds() + travelSeconds(overlay, edge);
+            for (Edge edge : graph.outgoing(node)) {
+                int next = edge.to();
+                double seconds = current.seconds() + overlay.cost(edge);
                 if (seconds < best[next]) {
                     best[next] = seconds;
                     origin[next] = origin[node];
@@ -182,11 +168,12 @@ public final class Dijkstra implements PathFinder {
             }
 
             for (Edge edge : graph.outgoing(node)) {
-                if (overlay.isClosed(edge)) {
+                double cost = overlay.cost(edge);
+                if (cost == Double.POSITIVE_INFINITY) {
                     continue;
                 }
                 int next = edge.to();
-                double seconds = current.seconds() + edge.seconds() / overlay.speedFactor(edge);
+                double seconds = current.seconds() + cost;
                 if (seconds < bestTime[next]) {
                     boolean firstArrival = bestTime[next] == Double.POSITIVE_INFINITY;
                     bestTime[next] = seconds;
@@ -201,18 +188,5 @@ public final class Dijkstra implements PathFinder {
             }
         }
         return new Route(List.of(), Double.POSITIVE_INFINITY, visitedNodes);
-    }
-
-    private static List<List<Edge>> incomingEdges(RoadGraph graph) {
-        List<List<Edge>> incoming = new ArrayList<>(graph.nodeCount());
-        for (int n = 0; n < graph.nodeCount(); n++) {
-            incoming.add(new ArrayList<>());
-        }
-        for (int n = 0; n < graph.nodeCount(); n++) {
-            for (Edge edge : graph.outgoing(n)) {
-                incoming.get(edge.to()).add(edge);
-            }
-        }
-        return incoming;
     }
 }

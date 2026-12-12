@@ -29,12 +29,11 @@ class JdbcPoiDaoTest {
                     new Station(-12, "", 33.60, -7.61, 7));
             List<Hospital> hospitals = List.of(new Hospital(21, "CHU Ibn Rochd", 33.58, -7.62, 8));
             List<Place> places = List.of(new Place("Maarif", 33.58, -7.63));
-            dao.saveStations(area, stations);
-            dao.saveHospitals(area, hospitals);
+            dao.saveForArea(area, stations, hospitals);
             dao.savePlaces(area, places);
 
-            assertEquals(List.of(stations.get(1), stations.get(0)), dao.stations(area));   // ordered by id
-            assertEquals(hospitals, dao.hospitals(area));
+            assertEquals(List.of(stations.get(1), stations.get(0)), dao.findStations(area));   // ordered by id
+            assertEquals(hospitals, dao.findHospitals(area));
             assertEquals(places, dao.places(area));
         }
     }
@@ -45,16 +44,16 @@ class JdbcPoiDaoTest {
             long first = newArea(db, "A");
             long second = newArea(db, "B");
             JdbcPoiDao dao = new JdbcPoiDao(db);
-            dao.saveStations(first, List.of(new Station(1, "S", 0, 0, 0)));
-            dao.saveHospitals(second, List.of(new Hospital(1, "H", 0, 0, 0)));
+            dao.saveForArea(first, List.of(new Station(1, "S", 0, 0, 0)), List.of());
+            dao.saveForArea(second, List.of(), List.of(new Hospital(1, "H", 0, 0, 0)));
 
-            assertEquals(1, dao.stations(first).size());
-            assertTrue(dao.stations(second).isEmpty());
-            assertTrue(dao.hospitals(first).isEmpty());
+            assertEquals(1, dao.findStations(first).size());
+            assertTrue(dao.findStations(second).isEmpty());
+            assertTrue(dao.findHospitals(first).isEmpty());
 
             new JdbcAreaDao(db).delete(first);
-            assertTrue(dao.stations(first).isEmpty());
-            assertEquals(1, dao.hospitals(second).size());
+            assertTrue(dao.findStations(first).isEmpty());
+            assertEquals(1, dao.findHospitals(second).size());
         }
     }
 

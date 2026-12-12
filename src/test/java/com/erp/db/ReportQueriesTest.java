@@ -27,11 +27,11 @@ class ReportQueriesTest {
         incidents = new JdbcIncidentDao(database);
         reports = new ReportQueries(database);
 
-        dispatch(1, 1, "Maarif", "2026-01-01T08:05:00Z", 100);
-        dispatch(2, 1, "Maarif", "2026-01-01T08:55:00Z", 200);
-        dispatch(3, 1, "Gauthier", "2026-01-01T17:10:00Z", 600);
-        dispatch(4, 2, "Anfa", "2026-01-01T08:30:00Z", 999);
-        incidents.save(new Incident(5, 1, 0, 0, 0, "Maarif", Instant.parse("2026-01-01T09:00:00Z")));
+        dispatch(1, "Maarif", "2026-01-01T08:05:00Z", 100);
+        dispatch(1, "Maarif", "2026-01-01T08:55:00Z", 200);
+        dispatch(1, "Gauthier", "2026-01-01T17:10:00Z", 600);
+        dispatch(2, "Anfa", "2026-01-01T08:30:00Z", 999);
+        incidents.save(new Incident(0, 1, 0, 0, 0, "", "Maarif", Instant.parse("2026-01-01T09:00:00Z")));
     }
 
     @AfterEach
@@ -59,8 +59,8 @@ class ReportQueriesTest {
         assertTrue(reports.averageResponseByHour(99).isEmpty());
     }
 
-    private void dispatch(long id, long area, String district, String at, double seconds) {
-        incidents.save(new Incident(id, area, 0, 33.58, -7.62, district, Instant.parse(at)));
-        incidents.recordDispatch(id, 1, 0, seconds);
+    private void dispatch(long area, String district, String at, double seconds) {
+        long id = incidents.save(new Incident(0, area, 0, 33.58, -7.62, "", district, Instant.parse(at)));
+        incidents.recordDispatch(id, 1, 0, 0, seconds, 0.0, null);
     }
 }

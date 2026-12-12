@@ -19,7 +19,7 @@ class DijkstraTreeTest {
 
     @Test
     void treeSettlesOnlyTheNodesWithinTheTimeLimit() {
-        Dijkstra.Tree tree = Dijkstra.tree(TestGraphs.smallGrid(), GraphOverlay.EMPTY, new int[] {0}, 20, false);
+        Dijkstra.Tree tree = Dijkstra.tree(TestGraphs.smallGrid(), GraphOverlay.EMPTY, new int[] {0}, 20);
 
         assertArrayEquals(new double[] {0, 10, 20, 10, 20, INF, 20, INF, INF}, tree.seconds());
         assertArrayEquals(new int[] {0, 0, 0, 0, 0, -1, 0, -1, -1}, tree.origin());
@@ -28,26 +28,12 @@ class DijkstraTreeTest {
 
     @Test
     void treeRemembersWhichSourceReachesEachNodeFirst() {
-        Dijkstra.Tree tree = Dijkstra.tree(TestGraphs.smallGrid(), GraphOverlay.EMPTY, new int[] {0, 8}, INF, false);
+        Dijkstra.Tree tree = Dijkstra.tree(TestGraphs.smallGrid(), GraphOverlay.EMPTY, new int[] {0, 8}, INF);
 
         assertEquals(0, tree.origin()[1]);
         assertEquals(8, tree.origin()[7]);
         assertEquals(10.0, tree.seconds()[7]);
         assertEquals(9, tree.visitedNodes());
-    }
-
-    @Test
-    void reverseTreeGivesTheTimeToReachTheSourceOnOneWayStreets() {
-        RoadGraph graph = TestGraphs.oneWayTrap();
-
-        Dijkstra.Tree towardsPatient = Dijkstra.tree(graph, GraphOverlay.EMPTY,
-                new int[] {TestGraphs.Patient}, INF, true);
-        Dijkstra.Tree fromPatient = Dijkstra.tree(graph, GraphOverlay.EMPTY,
-                new int[] {TestGraphs.Patient}, INF, false);
-
-        assertEquals(TestGraphs.A_to_patient_sec, towardsPatient.seconds()[TestGraphs.Ambulance_A]);
-        assertEquals(TestGraphs.B_to_patient_sec, towardsPatient.seconds()[TestGraphs.Ambulance_B]);
-        assertEquals(10.0, fromPatient.seconds()[TestGraphs.Ambulance_A]);
     }
 
     @Test
@@ -57,7 +43,7 @@ class DijkstraTreeTest {
         overlay.close(graph.outgoing(TestGraphs.Patient).get(0).id());          // 0 -> 1 closed
         overlay.slowDown(graph.outgoing(TestGraphs.Patient).get(1).id(), 0.5);  // 0 -> 2 twice as slow
 
-        Dijkstra.Tree tree = Dijkstra.tree(graph, overlay, new int[] {TestGraphs.Patient}, INF, false);
+        Dijkstra.Tree tree = Dijkstra.tree(graph, overlay, new int[] {TestGraphs.Patient}, INF);
 
         assertEquals(INF, tree.seconds()[TestGraphs.Ambulance_A]);
         assertEquals(-1, tree.origin()[TestGraphs.Ambulance_A]);
@@ -94,13 +80,13 @@ class DijkstraTreeTest {
     }
 
     @Test
-    void travelSecondsIsInfiniteForAClosedEdge() {
+    void travelTimeIsInfiniteForAClosedEdge() {
         RoadGraph graph = TestGraphs.smallGrid();
         Edge edge = graph.outgoing(0).get(0);
         ScenarioOverlay overlay = new ScenarioOverlay();
 
-        assertEquals(10.0, Dijkstra.travelSeconds(overlay, edge));
+        assertEquals(10.0, overlay.cost(edge));
         overlay.close(edge.id());
-        assertEquals(INF, Dijkstra.travelSeconds(overlay, edge));
+        assertEquals(INF, overlay.cost(edge));
     }
 }

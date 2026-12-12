@@ -6,7 +6,7 @@ One Maven module, Java 17, with feature packages and shared interfaces in `com.e
 
 `AreaChooserScreen` calls `AreaDownloadService` to fetch Overpass data or import an OSM file. `OsmParser`, `GraphBuilder` and `SccFilter` build the graph; POIs are extracted and snapped before SQLite saves the area and `MapView` displays it.
 
-`App` and `Launcher` are adapted from the ZIP to the current team contracts. The current entry point shows City map and Algorithm visualiser tabs. The dispatch engine, simulated clock, overlays, coverage and station placement remain in their feature packages; dispatch/live UI integration is separate team work.
+`App` shows City map, Algorithm visualiser and Reports tabs. Once an area is loaded it builds the simulated clock, fleet, scenario overlay, dispatch engine and dispatch panel. A map click reports an incident, closes a street or adds a rush-hour slowdown, and the side panel draws coverage, suggests a station, and saves or loads scenarios.
 
 | Package | Main responsibility | Team owner |
 |---|---|---|

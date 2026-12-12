@@ -15,7 +15,7 @@ public final class ReachableArea{
         this.graph=graph;
         this.overlay=overlay;
         this.limitSeconds=limitSeconds;
-        this.tree=Dijkstra.tree(graph, overlay, stationNodes, limitSeconds, false);
+        this.tree=Dijkstra.tree(graph, overlay, stationNodes, limitSeconds);
     }
     public double seconds(int node){
         return tree.seconds()[node];

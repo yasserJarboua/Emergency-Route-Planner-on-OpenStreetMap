@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class DispatchPanelTest {
     private static final Instant START = Instant.parse("2026-01-01T08:00:00Z");
-    private final Incident incident = new Incident(1, 1, 0, 33.59, -7.63, "Maarif", START);
+    private final Incident incident = new Incident(1, 1, 0, 33.59, -7.63, "", "Maarif", START);
     private final Ambulance ambulance = new Ambulance(2, 200, 2, true);
 
     @Test

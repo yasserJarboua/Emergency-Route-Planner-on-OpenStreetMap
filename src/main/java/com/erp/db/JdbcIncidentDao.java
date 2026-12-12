@@ -7,6 +7,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,21 +21,26 @@ public final class JdbcIncidentDao implements IncidentDao {
     }
 
     @Override
-    public void save(Incident incident) {
-        String sql = "INSERT INTO incidents(id, area_id, node, lat, lon, address, district, reported_at) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-        try (PreparedStatement insert = connection.prepareStatement(sql)) {
-            insert.setLong(1, incident.id());
-            insert.setLong(2, incident.areaId());
-            insert.setInt(3, incident.nodeId());
-            insert.setDouble(4, incident.lat());
-            insert.setDouble(5, incident.lon());
-            insert.setString(6, Objects.toString(incident.address(), ""));
-            insert.setString(7, Objects.toString(incident.district(), ""));
-            insert.setString(8, incident.reportedAt().toString());
+    public long save(Incident incident) {
+        String sql = "INSERT INTO incidents(area_id, node, lat, lon, address, district, reported_at) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?)";
+        try (PreparedStatement insert = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            insert.setLong(1, incident.areaId());
+            insert.setInt(2, incident.nodeId());
+            insert.setDouble(3, incident.lat());
+            insert.setDouble(4, incident.lon());
+            insert.setString(5, Objects.toString(incident.address(), ""));
+            insert.setString(6, Objects.toString(incident.district(), ""));
+            insert.setString(7, incident.reportedAt().toString());
             insert.executeUpdate();
+            try (ResultSet keys = insert.getGeneratedKeys()) {
+                if (!keys.next()) {
+                    throw new SQLException("The database gave no id to the incident");
+                }
+                return keys.getLong(1);
+            }
         } catch (SQLException e) {
-            throw new DataAccessException("Could not save incident " + incident.id(), e);
+            throw new DataAccessException("Could not save the incident", e);
         }
     }
 
@@ -55,11 +61,6 @@ public final class JdbcIncidentDao implements IncidentDao {
             throw new DataAccessException("Could not read the incidents of area " + areaId, e);
         }
         return List.copyOf(found);
-    }
-
-    @Override
-    public void recordDispatch(long incidentId, long ambulanceId, long hospitalId, double responseSeconds) {
-        recordDispatch(incidentId, ambulanceId, 0, hospitalId, responseSeconds, 0, null);
     }
 
     @Override

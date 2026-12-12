@@ -59,7 +59,7 @@ final class FxTestSupport {
             return;
         }
         assertTrue(Files.exists(stored), "Snapshot " + stored + " is missing. Create it with: "
-                + "mvn test -Pui -Dsnapshots.update=true   then commit the PNG files.");
+                + "mvn test -Dtest=VisualRegressionTest -Dsnapshots.update=true   then commit the PNG files.");
         BufferedImage expected = ImageIO.read(stored.toFile());
         assertEquals(expected.getWidth(), actual.getWidth());
         assertEquals(expected.getHeight(), actual.getHeight());

@@ -1,7 +1,10 @@
 package com.erp.quality;
 
+import com.erp.algo.AStar;
+import com.erp.algo.BidirectionalDijkstra;
 import com.erp.algo.Dijkstra;
 import com.erp.core.GraphOverlay;
+import com.erp.core.PathFinder;
 import com.erp.core.RoadGraph;
 import com.erp.core.Route;
 import com.erp.core.SearchObserver;
@@ -45,9 +48,12 @@ class RoutingRegressionTest {
         RoadGraph graph = graphs.get(graphName);
         assertNotNull(graph, "Unknown graph in reference-trips.csv: " + graphName);
 
-        Route route = new Dijkstra().find(graph, GraphOverlay.EMPTY, origin, destination, SearchObserver.NONE);
+        for (PathFinder finder : new PathFinder[] {new Dijkstra(), new AStar(), new BidirectionalDijkstra()}) {
+            Route route = finder.find(graph, GraphOverlay.EMPTY, origin, destination, SearchObserver.NONE);
 
-        assertEquals(expectedSeconds, route.totalSeconds(), 1e-6,
-                () -> "Travel time changed for " + graphName + " " + origin + " -> " + destination);
+            assertEquals(expectedSeconds, route.totalSeconds(), 1e-6,
+                    () -> finder.getClass().getSimpleName() + ": travel time changed for " + graphName + " "
+                            + origin + " -> " + destination);
+        }
     }
 }

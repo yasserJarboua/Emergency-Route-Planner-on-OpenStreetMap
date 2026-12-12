@@ -11,7 +11,7 @@
 
 Automated checks:
 
-- `AreaDownloadServiceTest`: downloads, file imports, errors, deletion, storage failure cleanup, and compatibility with the original constructor/API.
+- `AreaDownloadServiceTest`: downloads, file imports, errors, deletion, and storage failure cleanup.
 - `AcceptanceScenariosTest`: real district, fake Overpass, real SQLite, then database reopen with HTTP forbidden.
 - `AppStartupTest`: isolated application storage, actual headless city screen, automatic offline reload and visible hospital pixels.
 - `MapViewTest`: canvas sizing, draw order, attribution and geographic map clicks.

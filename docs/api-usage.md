@@ -5,12 +5,14 @@ All calls go through `api/RateLimitedHttpClient` (`java.net.http.HttpClient`). N
 | Rule | How it is applied | Test |
 |---|---|---|
 | Identifying User-Agent | Header on every request, from `RateLimitedHttpClient.DEFAULT_USER_AGENT` | `sendsTheIdentifyingUserAgent` |
-| At most one request per second | Per server; `waitForTurn` sleeps until one second has passed since the last request | `atMostOneRequestPerSecond` |
-| Results cached on disk | `DiskCache`: one file per request in `~/.emergency-route-planner/cache/`, named by the SHA-256 of method + URL + body | `cachedAnswerIsReusedWithoutANewRequest` |
+| At most one request per second | Per server (host): `waitForTurn` sleeps until one second has passed since the last request to the same host. Each host has its own lock, so a slow Overpass download does not hold back tiles or Nominatim | `atMostOneRequestPerSecond` |
+| Results cached on disk | `DiskCache`: one file per request in `~/.emergency-route-planner/cache/`, named by the SHA-256 of method + URL + body. An Overpass answer that carries a runtime-error remark is not cached | `cachedAnswerIsReusedWithoutANewRequest`, `runtimeErrorInsideASuccessfulAnswerIsReportedAndNotCached` |
 | Errors reported clearly | Status 4xx/5xx, 429 and network failures become an `ApiException` with a message for the user, shown in the red banner | `serverErrorIsReportedClearlyAndNotCached` |
 | Attribution visible | `AttributionLayer` writes "© OpenStreetMap contributors" on every map | `roadsAndAttributionAreDrawnWithoutError` |
 
 The default User-Agent identifies this project with its repository URL. Keep that URL or a valid contact address when changing deployments.
+
+The objectives ask for "at most one request per second". We apply this limit to each server separately: the three services (Overpass, Nominatim, tiles) are run by different operators, each with its own usage policy, and each of those policies sets its limit per client on that service. A single global limit would make a map full of tiles wait behind one Overpass download.
 
 ## Overpass (roads, hospitals, stations, districts)
 
@@ -29,11 +31,11 @@ The default User-Agent identifies this project with its repository URL. Keep tha
 
 The screen refuses rectangles larger than about 0.12 degrees per side.
 
-## Nominatim (P2 address-search integration)
+## Nominatim (address search)
 
-`GET https://nominatim.openstreetmap.org/search?format=json&limit=5&q=ADDRESS&viewbox=W,N,E,S&bounded=1`
+`GET https://nominatim.openstreetmap.org/search?q=ADDRESS&format=xml&limit=5&viewbox=W,N,E,S&bounded=1`
 
-This client is part of the remaining P2 UI integration. The viewbox limits answers to the loaded area. Only `lat`, `lon` and `display_name` are read.
+Used by the address box of the dispatch panel. The viewbox limits answers to the loaded area. The XML answer is read with StAX; only the `lat`, `lon` and `display_name` attributes of each `<place>` are used.
 
 ## Tiles (map background)
 

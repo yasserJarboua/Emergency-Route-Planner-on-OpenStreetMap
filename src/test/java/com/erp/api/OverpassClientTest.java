@@ -69,4 +69,20 @@ class OverpassClientTest {
             assertEquals(504, e.statusCode());
         }
     }
+
+    @Test
+    void runtimeErrorInsideASuccessfulAnswerIsReportedAndNotCached() throws IOException {
+        try (FakeServer server = new FakeServer()) {
+            server.respondWith(200, "<osm version='0.6'><remark> runtime error: Query timed out in \"query\" "
+                    + "at line 1 after 91 seconds. </remark></osm>");
+            OverpassClient client = new OverpassClient(http(), server.uri("/api/interpreter"));
+            ApiException e = assertThrows(ApiException.class, () -> client.downloadArea(33.5, -7.6, 33.6, -7.5));
+            assertEquals(504, e.statusCode());
+
+            server.respondWith(200, "<osm/>");
+            byte[] xml = client.downloadArea(33.5, -7.6, 33.6, -7.5);
+            assertEquals("<osm/>", new String(xml, StandardCharsets.UTF_8));
+            assertEquals(2, server.requests().size());
+        }
+    }
 }
