@@ -10,13 +10,6 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
 
-/**
- * Applies the numbered SQL scripts of src/main/resources/db/migration, in order,
- * each one only once.
- *
- * The table schema_version remembers which scripts have run. To change the schema,
- * never edit an old script: add a new one and add its name to SCRIPTS.
- */
 public final class MigrationRunner {
 
     static final List<String> SCRIPTS = List.of(
@@ -36,7 +29,6 @@ public final class MigrationRunner {
             if (alreadyApplied(c, script)) {
                 continue;
             }
-            // One transaction per script: it is applied completely or not at all.
             c.setAutoCommit(false);
             try (Statement st = c.createStatement()) {
                 for (String sql : statements(read(script))) {
@@ -76,7 +68,6 @@ public final class MigrationRunner {
         }
     }
 
-    /** Removes "--" comments and cuts the script at each semicolon. */
     static List<String> statements(String script) {
         StringBuilder withoutComments = new StringBuilder();
         for (String line : script.split("\n")) {

@@ -17,7 +17,6 @@ class BfsTest {
 
     @Test
     void findsTheFewestSegmentsEvenWhenTheyAreSlow() {
-        // 0 -> 3 directly: 1 slow segment (100 s).  0 -> 1 -> 2 -> 3: 3 fast segments (30 s).
         TestGraphs.Builder builder = new TestGraphs.Builder();
         for (int i = 0; i < 4; i++) {
             builder.node(i == 1 || i == 2 ? 0.001 : 0, i * 0.001);

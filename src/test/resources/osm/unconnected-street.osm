@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <osm version="0.6">
-  <!-- A triangle of two-way streets: the main network -->
   <node id="1" lat="33.5900" lon="-7.6200"/>
   <node id="2" lat="33.5900" lon="-7.6190"/>
   <node id="3" lat="33.5910" lon="-7.6195"/>
-  <!-- A street far away that touches nothing -->
   <node id="10" lat="33.6000" lon="-7.6000"/>
   <node id="11" lat="33.6000" lon="-7.5990"/>
-  <!-- A one-way dead end leaving the triangle: you can enter but never come back -->
   <node id="20" lat="33.5890" lon="-7.6200"/>
   <way id="100"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="1"/>
     <tag k="highway" v="residential"/><tag k="name" v="Triangle"/></way>
@@ -15,7 +12,6 @@
     <tag k="highway" v="residential"/><tag k="name" v="Rue Isolee"/></way>
   <way id="102"><nd ref="1"/><nd ref="20"/>
     <tag k="highway" v="residential"/><tag k="name" v="Impasse Piege"/><tag k="oneway" v="yes"/></way>
-  <!-- A footpath is not a road for an ambulance -->
   <way id="103"><nd ref="2"/><nd ref="10"/>
     <tag k="highway" v="footway"/></way>
 </osm>

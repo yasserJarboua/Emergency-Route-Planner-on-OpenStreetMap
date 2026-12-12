@@ -66,7 +66,6 @@ class RateLimitedHttpClientTest {
         assertEquals(3, server.requests().size());
         long firstGap = server.requests().get(1).atMillis() - server.requests().get(0).atMillis();
         long secondGap = server.requests().get(2).atMillis() - server.requests().get(1).atMillis();
-        // 950 instead of 1000: the server writes down the arrival time, a few ms after the departure.
         assertTrue(firstGap >= 950, "gap between requests 1 and 2 was " + firstGap + " ms");
         assertTrue(secondGap >= 950, "gap between requests 2 and 3 was " + secondGap + " ms");
     }
@@ -77,7 +76,6 @@ class RateLimitedHttpClientTest {
         URI uri = server.uri("/search?q=maarif");
         assertEquals("first", new String(client(Duration.ZERO).get(uri), StandardCharsets.UTF_8));
         server.respondWith(200, "second");
-        // A NEW client with the same cache folder: like restarting the application.
         assertEquals("first", new String(client(Duration.ZERO).get(uri), StandardCharsets.UTF_8));
         assertEquals(1, server.requests().size());
     }
@@ -110,7 +108,6 @@ class RateLimitedHttpClientTest {
         assertEquals(503, e.statusCode());
         assertTrue(e.getMessage().contains("503"), e.getMessage());
         assertTrue(e.getMessage().contains("127.0.0.1"), e.getMessage());
-        // The error was not stored: the next call asks the server again and succeeds.
         server.respondWith(200, "ok");
         assertEquals("ok", new String(client(Duration.ZERO).get(uri), StandardCharsets.UTF_8));
     }
@@ -126,7 +123,7 @@ class RateLimitedHttpClientTest {
     @Test
     void unreachableServerIsReportedClearly() {
         URI uri = server.uri("/x");
-        server.close();                                        // nobody listens on that port any more
+        server.close();
         ApiException e = assertThrows(ApiException.class, () -> client(Duration.ZERO).get(uri));
         assertEquals(0, e.statusCode());
         assertTrue(e.getMessage().contains("Cannot reach"), e.getMessage());

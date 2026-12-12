@@ -42,8 +42,6 @@ class BidirectionalDijkstraTest {
 
     @Test
     void theFirstMeetingNodeIsNotAlwaysOnTheBestRoute() {
-        // 0 -> 1 -> 4 costs 5 + 5 = 10 through the middle node 1.
-        // 0 -> 2 -> 3 -> 4 costs 3 + 3 + 3 = 9: better, but the searches meet at node 1 first.
         TestGraphs.Builder builder = new TestGraphs.Builder();
         for (int i = 0; i < 5; i++) {
             builder.node(i == 1 ? 0.0005 : 0, i * 0.0002);

@@ -1,16 +1,8 @@
 package com.erp.geo;
 
-/**
- * The Web Mercator projection used by OpenStreetMap tiles.
- *
- * At zoom z the whole world is a square of 256 * 2^z pixels. x grows to the east,
- * y grows to the SOUTH (pixel 0,0 is the north-west corner).
- * The tile containing a pixel is (floor(x / 256), floor(y / 256)).
- */
 public final class WebMercator {
 
     public static final int TILE_SIZE = 256;
-    /** The projection is cut at this latitude so that the world is a square. */
     public static final double MAX_LAT = 85.05112878;
 
     private WebMercator() {}

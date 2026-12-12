@@ -18,7 +18,6 @@ import java.time.Duration;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** P1's ZIP acceptance scenario, using the real sample and SQLite rather than stand-in DAOs. */
 class AcceptanceScenariosTest {
     static final HttpFetcher NO_HTTP = new HttpFetcher() {
         public byte[] get(URI uri) { throw new AssertionError("Offline reload must not call HTTP"); }

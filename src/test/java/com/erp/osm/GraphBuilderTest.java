@@ -25,8 +25,8 @@ class GraphBuilderTest {
     void oneWayStreetGivesOneEdge() throws IOException {
         InMemoryRoadGraph g = GraphBuilder.buildRaw(OsmParserTest.load("one-way-street.osm"));
         assertEquals(1, g.edgeCount());
-        assertEquals(1, g.outgoing(0).size());     // node 1 -> node 2 exists
-        assertEquals(0, g.outgoing(1).size());     // node 2 -> node 1 does not
+        assertEquals(1, g.outgoing(0).size());
+        assertEquals(0, g.outgoing(1).size());
         assertEquals(1, g.incoming(1).size());
     }
 
@@ -47,7 +47,7 @@ class GraphBuilderTest {
         Edge e = g.outgoing(0).get(0);
         double meters = Haversine.meters(33.59, -7.62, 33.59, -7.619);
         assertEquals(meters, e.meters(), 1e-6);
-        assertEquals(meters / 10.0, e.seconds(), 1e-6);        // maxspeed 36 km/h = 10 m/s
+        assertEquals(meters / 10.0, e.seconds(), 1e-6);
         assertEquals("Rue des Tests", e.streetName());
         assertEquals(10.0, g.maxSpeedMps(), 1e-9);
     }
@@ -55,9 +55,9 @@ class GraphBuilderTest {
     @Test
     void missingSpeedLimitUsesTheDefaultOfTheRoadType() throws IOException {
         InMemoryRoadGraph g = GraphBuilder.buildRaw(OsmParserTest.load("missing-maxspeed.osm"));
-        assertEquals(30 / 3.6, speedOf(g, "Rue Lente"), 1e-6);            // residential default
-        assertEquals(60 / 3.6, speedOf(g, "Boulevard Rapide"), 1e-6);     // primary default
-        assertEquals(40 / 3.6, speedOf(g, "Boulevard Limite"), 1e-6);     // explicit maxspeed
+        assertEquals(30 / 3.6, speedOf(g, "Rue Lente"), 1e-6);
+        assertEquals(60 / 3.6, speedOf(g, "Boulevard Rapide"), 1e-6);
+        assertEquals(40 / 3.6, speedOf(g, "Boulevard Limite"), 1e-6);
     }
 
     @Test
@@ -84,7 +84,7 @@ class GraphBuilderTest {
         OsmData data = OsmParserTest.load("unconnected-street.osm");
         assertEquals(6, GraphBuilder.buildRaw(data).nodeCount());
         InMemoryRoadGraph g = GraphBuilder.build(data);
-        assertEquals(3, g.nodeCount());                       // only the triangle is left
+        assertEquals(3, g.nodeCount());
         assertEquals(6, g.edgeCount());
         for (int n = 0; n < g.nodeCount(); n++) {
             for (Edge e : g.outgoing(n)) {

@@ -13,7 +13,6 @@ variables:
   MAVEN_CACHE_FOLDER: $(Pipeline.Workspace)/.m2/repository
 
 stages:
-  # ---------------------------------------------------------------- Build + Test (P1)
   - stage: BuildAndTest
     displayName: Build and Test
     jobs:

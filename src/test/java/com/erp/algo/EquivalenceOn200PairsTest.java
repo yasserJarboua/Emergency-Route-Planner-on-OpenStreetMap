@@ -18,11 +18,6 @@ import java.nio.file.Path;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
-/**
- * On the stored district, Dijkstra, A* and bidirectional Dijkstra must find the
- * same travel time for 200 random trips. The seed is fixed, so the 200 trips are
- * the same on every computer and on every build.
- */
 class EquivalenceOn200PairsTest {
 
     static final long SEED = 42;

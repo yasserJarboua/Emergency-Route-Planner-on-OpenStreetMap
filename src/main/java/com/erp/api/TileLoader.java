@@ -4,10 +4,8 @@ import com.erp.core.ApiException;
 import com.erp.core.HttpFetcher;
 import java.net.URI;
 
-/** Downloads one 256 x 256 map picture (a "tile") as PNG bytes. */
 public final class TileLoader {
 
-    /** {z} = zoom, {x} = column, {y} = row. */
     public static final String DEFAULT_TEMPLATE = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 
     private final HttpFetcher http;

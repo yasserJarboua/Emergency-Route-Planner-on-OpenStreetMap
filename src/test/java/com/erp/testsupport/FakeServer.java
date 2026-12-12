@@ -10,16 +10,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * A tiny web server on this computer that plays the role of Overpass, Nominatim
- * or the tile server in tests. No test ever calls the real APIs.
- *
- * It answers every request with the status and body set by the test, and it
- * remembers every request it received so the test can inspect them.
- */
 public final class FakeServer implements AutoCloseable {
 
-    /** One request received by the server. */
     public record Received(String method, String pathAndQuery, String userAgent, String body, long atMillis) {}
 
     private final HttpServer server;
@@ -28,7 +20,7 @@ public final class FakeServer implements AutoCloseable {
     private volatile byte[] body = new byte[0];
 
     public FakeServer() throws IOException {
-        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);   // port 0 = any free port
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/", exchange -> {
             String received = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             requests.add(new Received(exchange.getRequestMethod(), exchange.getRequestURI().toString(),
@@ -51,7 +43,6 @@ public final class FakeServer implements AutoCloseable {
         this.body = body;
     }
 
-    /** For example http://127.0.0.1:54321/api/interpreter */
     public URI uri(String path) {
         return URI.create("http://127.0.0.1:" + server.getAddress().getPort() + path);
     }

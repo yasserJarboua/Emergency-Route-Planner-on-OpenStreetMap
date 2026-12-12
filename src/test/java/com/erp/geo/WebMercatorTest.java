@@ -23,14 +23,12 @@ class WebMercatorTest {
     void cornersOfTheWorld() {
         assertEquals(0, WebMercator.x(-180, 0), 1e-9);
         assertEquals(256, WebMercator.x(180, 0), 1e-9);
-        assertEquals(0, WebMercator.y(WebMercator.MAX_LAT, 0), 1e-6);      // north is at the top
+        assertEquals(0, WebMercator.y(WebMercator.MAX_LAT, 0), 1e-6);
         assertEquals(256, WebMercator.y(-WebMercator.MAX_LAT, 0), 1e-6);
     }
 
     @Test
     void knownTileOfCasablanca() {
-        // Casablanca (33.5731, -7.5898) at zoom 12 is in tile x=1961, y=1642
-        // (formula of the OpenStreetMap wiki "Slippy map tilenames").
         assertEquals(1961, WebMercator.tileX(-7.5898, 12));
         assertEquals(1642, WebMercator.tileY(33.5731, 12));
     }

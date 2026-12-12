@@ -7,10 +7,6 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
-/**
- * Downloads the roads, hospitals, ambulance stations and district names of a
- * rectangle from the Overpass API, as OSM XML.
- */
 public final class OverpassClient {
 
     public static final URI DEFAULT_ENDPOINT = URI.create("https://overpass-api.de/api/interpreter");
@@ -28,11 +24,6 @@ public final class OverpassClient {
         return http.postForm(endpoint, body);
     }
 
-    /**
-     * The request, written in Overpass QL.
-     * "(south,west,north,east)" is the rectangle. "(._;>;)" adds the points of the
-     * ways that were found, and "out body" prints everything with its tags.
-     */
     public static String query(double minLat, double minLon, double maxLat, double maxLon) {
         String box = String.format(Locale.ROOT, "(%.6f,%.6f,%.6f,%.6f)", minLat, minLon, maxLat, maxLon);
         return "[out:xml][timeout:90];("

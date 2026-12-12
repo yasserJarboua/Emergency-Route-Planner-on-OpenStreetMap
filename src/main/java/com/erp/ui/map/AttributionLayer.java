@@ -7,11 +7,6 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.TextAlignment;
 
-/**
- * Writes "© OpenStreetMap contributors" in the bottom-right corner.
- * The licence of OpenStreetMap requires this credit to be visible on the map.
- * Put this layer last so nothing is drawn over it.
- */
 public final class AttributionLayer implements MapLayer {
 
     public static final String TEXT = "© OpenStreetMap contributors";

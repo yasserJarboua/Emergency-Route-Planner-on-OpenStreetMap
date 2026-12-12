@@ -15,13 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Saves and reloads an area with its graph.
- *
- * A district has tens of thousands of nodes and edges. Sending them one INSERT at
- * a time, each in its own transaction, takes minutes. Here all rows are added to a
- * BATCH inside ONE transaction, which takes about a second.
- */
 public final class JdbcAreaDao implements AreaDao {
 
     private static final int BATCH_SIZE = 5000;
@@ -155,7 +148,6 @@ public final class JdbcAreaDao implements AreaDao {
 
     @Override
     public void delete(long areaId) {
-        // ON DELETE CASCADE removes the nodes, edges, stations, incidents and scenarios of the area.
         try (PreparedStatement ps = c.prepareStatement("DELETE FROM areas WHERE id = ?")) {
             ps.setLong(1, areaId);
             ps.executeUpdate();
@@ -168,7 +160,6 @@ public final class JdbcAreaDao implements AreaDao {
         try {
             c.rollback();
         } catch (SQLException ignored) {
-            // nothing more can be done
         }
     }
 
@@ -176,7 +167,6 @@ public final class JdbcAreaDao implements AreaDao {
         try {
             c.setAutoCommit(true);
         } catch (SQLException ignored) {
-            // nothing more can be done
         }
     }
 }
