@@ -19,16 +19,9 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
-/**
- * Chooses the available ambulance with the shortest travel time to the patient (never the closest in a straight
- * line), then the hospital with the shortest travel time from the patient, and marks the ambulance busy.
- *
- * <p>The ambulance is busy for: drive to patient + time on scene + drive to hospital + drive back to its base.
- * If the base cannot be reached under the current closures, the return drive is counted as zero.
- * Ties (several ambulances or hospitals on the same node) go to the lowest id.
- */
 public final class DispatchEngine {
     private final RoadGraph graph;
     private final GraphOverlay overlay;
@@ -50,8 +43,11 @@ public final class DispatchEngine {
         this.timeOnScene = timeOnScene;
     }
 
-    /** Dispatches an ambulance, or returns empty when no available ambulance can reach the patient. */
     public Optional<DispatchDecision> dispatch(Incident incident) {
+        return dispatch(incident, decision -> {});
+    }
+
+    Optional<DispatchDecision> dispatch(Incident incident, Consumer<DispatchDecision> recordDecision) {
         int patient = incident.nodeId();
         List<Ambulance> candidates = fleet.availableAmbulances();
         Set<Integer> candidateNodes = candidates.stream().map(Ambulance::nodeId)
@@ -95,8 +91,10 @@ public final class DispatchEngine {
 
         Instant now = fleet.clock().now();
         Instant freeAt = now.plus(timeOnScene).plus(secondsToDuration(busySeconds));
+        DispatchDecision decision = new DispatchDecision(incident, ambulance, toPatient, hospital, toHospital, now, freeAt);
+        recordDecision.accept(decision);
         fleet.markBusyUntil(ambulance.id(), freeAt);
-        return Optional.of(new DispatchDecision(incident, ambulance, toPatient, hospital, toHospital, now, freeAt));
+        return Optional.of(decision);
     }
 
     private static Duration secondsToDuration(double seconds) {
