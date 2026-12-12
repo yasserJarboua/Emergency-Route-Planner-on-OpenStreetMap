@@ -15,4 +15,12 @@ public interface GraphOverlay {
     boolean isClosed(Edge e);
 
     double speedFactor(Edge e); // 0.5 = twice as slow
+
+    /** Current travel time in seconds; a closed edge cannot be used. */
+    default double cost(Edge e) {
+        if (isClosed(e)) {
+            return Double.POSITIVE_INFINITY;
+        }
+        return e.seconds() / speedFactor(e);
+    }
 }

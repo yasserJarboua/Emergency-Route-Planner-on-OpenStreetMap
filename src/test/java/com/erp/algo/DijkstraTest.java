@@ -110,6 +110,26 @@ class DijkstraTest {
         assertEquals(List.of(1, 0, 1, 2, 1, 0, 1, 0), observer.frontierSizes);
     }
 
+    static GraphOverlay bridgeClosed() {
+        return new GraphOverlay() {
+            public boolean isClosed(Edge e) {
+                return (e.from() == TestGraphs.River_bridge_1 && e.to() == TestGraphs.River_bridge_2)
+                        || (e.from() == TestGraphs.River_bridge_2 && e.to() == TestGraphs.River_bridge_1);
+            }
+            public double speedFactor(Edge e) { return 1.0; }
+        };
+    }
+
+    /** Each edge must start where the previous one ended. */
+    static void assertRouteIsConnected(Route r, int from, int to) {
+        int at = from;
+        for (Edge e : r.edges()) {
+            assertEquals(at, e.from());
+            at = e.to();
+        }
+        assertEquals(to, at);
+    }
+
     private record RoadCondition(Edge road, boolean closed, double factor) implements GraphOverlay {
         @Override
         public boolean isClosed(Edge edge) {

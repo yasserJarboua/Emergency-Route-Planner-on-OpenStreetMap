@@ -40,6 +40,14 @@ public final class Dijkstra implements PathFinder {
         return edge.seconds() / overlay.speedFactor(edge);
     }
 
+    static double totalSeconds(List<Edge> edges, GraphOverlay o) {
+        double total = 0;
+        for (Edge e : edges) {
+            total += o.cost(e);
+        }
+        return total;
+    }
+
     /**
      * Rebuilds the route from {@code from} to {@code to} out of the parent edges of a search
      * ({@code parent[n]} = edge used to reach n). The total time is recomputed under the overlay.
