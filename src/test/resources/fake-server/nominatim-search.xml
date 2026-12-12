@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<searchresults timestamp="Thu, 03 Dec 26 10:00:00 +0000" attribution="Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright" querystring="boulevard zerktouni casablanca" exclude_place_ids="1,2" more_url="https://nominatim.openstreetmap.org/search?q=boulevard+zerktouni+casablanca&amp;format=xml">
+  <place place_id="1" osm_type="way" osm_id="23741234" place_rank="26" address_rank="26" boundingbox="33.5800000,33.5900000,-7.6300000,-7.6200000" lat="33.5847500" lon="-7.6243100" display_name="Boulevard Zerktouni, Maarif, Casablanca, Maroc" class="highway" type="primary" importance="0.51"/>
+  <place place_id="2" osm_type="node" osm_id="98765" place_rank="30" address_rank="30" boundingbox="33.5890000,33.5891000,-7.6301000,-7.6300000" lat="33.5890500" lon="-7.6300500" display_name="Café Zerktouni, Boulevard Zerktouni, Casablanca, Maroc" class="amenity" type="cafe" importance="0.21"/>
+</searchresults>
