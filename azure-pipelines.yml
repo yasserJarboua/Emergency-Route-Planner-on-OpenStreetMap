@@ -13,7 +13,6 @@ variables:
   MAVEN_CACHE_FOLDER: $(Pipeline.Workspace)/.m2/repository
 
 stages:
-  # ---------------------------------------------------------------- Build + Test (P1)
   - stage: BuildAndTest
     displayName: Build and Test
     jobs:
@@ -54,9 +53,6 @@ stages:
               pathToSources: '$(Build.SourcesDirectory)/src/main/java'
               failIfCoverageEmpty: true
 
-  # ---------------------------------------------------------------- Quality (P2)
-  # Routing regression on the reference trips and the A* performance budget.
-  # The build fails if a reference travel time changes or an A* query is over budget.
   - stage: Quality
     displayName: Quality (routing regression and A* budget)
     dependsOn: BuildAndTest
@@ -80,7 +76,6 @@ stages:
               options: >-
                 -B -Dmaven.repo.local=$(MAVEN_CACHE_FOLDER)
                 -Dtest=RoutingRegressionTest,AStarPerformanceBudgetTest
-                -Dsurefire.failIfNoSpecifiedTests=false
                 -Derp.astar.budgetMs=50
               javaHomeOption: JDKVersion
               jdkVersionOption: '1.17'
