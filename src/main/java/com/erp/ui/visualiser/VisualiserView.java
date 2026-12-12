@@ -7,7 +7,6 @@ import com.erp.core.PathFinder;
 import com.erp.core.RoadGraph;
 import com.erp.core.Route;
 import com.erp.core.SearchObserver;
-import com.erp.ui.dispatch.DispatchPanel;
 import com.erp.ui.map.AttributionLayer;
 import com.erp.ui.map.MapView;
 import com.erp.ui.map.MercatorViewport;
@@ -180,6 +179,14 @@ public final class VisualiserView extends BorderPane{
     private static String counter(String name, Side side){
         return String.format(Locale.ROOT, "%s: %d of %d nodes visited   run time %.2f ms   route %s",
                 name, side.recorder().visitedUpTo(side.player().position()), side.recorder().visitedNodes(),
-                side.millis(), DispatchPanel.minutes(side.route().totalSeconds()));
+                side.millis(), minutes(side.route().totalSeconds()));
+    }
+
+    private static String minutes(double seconds) {
+        if (seconds == Double.POSITIVE_INFINITY) {
+            return "no route";
+        }
+        long s = Math.round(seconds);
+        return (s / 60) + " min " + (s % 60) + " s";
     }
 }

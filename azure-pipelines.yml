@@ -39,6 +39,21 @@ stages:
               publishJUnitResults: true
               testResultsFiles: '**/surefire-reports/TEST-*.xml'
 
+          - task: UseDotNet@2
+            displayName: Install runtime for the coverage publisher
+            condition: succeededOrFailed()
+            inputs:
+              packageType: sdk
+              version: '8.0.x'
+
+          - task: PublishCodeCoverageResults@2
+            displayName: Publish JaCoCo coverage
+            condition: succeededOrFailed()
+            inputs:
+              summaryFileLocation: '$(Build.SourcesDirectory)/target/site/jacoco/jacoco.xml'
+              pathToSources: '$(Build.SourcesDirectory)/src/main/java'
+              failIfCoverageEmpty: true
+
   # ---------------------------------------------------------------- Quality (P2)
   # Routing regression on the reference trips and the A* performance budget.
   # The build fails if a reference travel time changes or an A* query is over budget.

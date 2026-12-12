@@ -36,9 +36,34 @@
             <testfx.headless>true</testfx.headless>
             <glass.platform>Monocle</glass.platform>
             <monocle.platform>Headless</monocle.platform>
+            <headless.geometry>1600x1200-32</headless.geometry>
+            <javafx.cachedir>${project.build.directory}/javafx-cache</javafx.cachedir>
             <prism.order>sw</prism.order>
             <java.awt.headless>true</java.awt.headless>
           </systemPropertyVariables>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.jacoco</groupId><artifactId>jacoco-maven-plugin</artifactId><version>0.8.12</version>
+        <executions>
+          <execution>
+            <id>prepare-agent</id>
+            <goals><goal>prepare-agent</goal></goals>
+          </execution>
+          <execution>
+            <id>report</id><phase>verify</phase>
+            <goals><goal>report</goal></goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.openjfx</groupId><artifactId>javafx-maven-plugin</artifactId><version>0.0.8</version>
+        <configuration><mainClass>com.erp.App</mainClass></configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-jar-plugin</artifactId><version>3.4.1</version>
+        <configuration>
+          <archive><manifest><mainClass>com.erp.Launcher</mainClass></manifest></archive>
         </configuration>
       </plugin>
     </plugins>

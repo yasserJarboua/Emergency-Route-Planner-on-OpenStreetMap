@@ -27,7 +27,7 @@ import java.util.Optional;
 public final class RateLimitedHttpClient implements HttpFetcher {
 
     public static final String DEFAULT_USER_AGENT =
-            "EmergencyRoutePlanner/1.0 (university project; https://github.com/YOUR_USER/emergency-route-planner)";
+            "EmergencyRoutePlanner/1.0 (university project; https://github.com/yasserJarboua/Emergency-Route-Planner-on-OpenStreetMap)";
 
     private final HttpClient http = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))

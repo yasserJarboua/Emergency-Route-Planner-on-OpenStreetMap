@@ -55,4 +55,14 @@ class OsmParserTest {
         assertThrows(IOException.class, () -> parse("<osm><node id='1' lat='33.5'"));
         assertThrows(IOException.class, () -> parse("<osm><node id='1' lat='abc' lon='1'/></osm>"));
     }
+
+    @Test
+    void aLaterUntaggedNodeRemovesItsEarlierPoiTags() throws IOException {
+        OsmData data = parse("<osm><node id='7' lat='33.5' lon='-7.6'>"
+                + "<tag k='amenity' v='hospital'/></node>"
+                + "<node id='7' lat='33.6' lon='-7.7'/></osm>");
+        assertEquals(1, data.nodes().size());
+        assertEquals(33.6, data.nodes().get(7L)[0], 1e-9);
+        assertEquals(0, data.points().size());
+    }
 }

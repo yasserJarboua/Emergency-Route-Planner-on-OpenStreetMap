@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import javax.xml.stream.XMLInputFactory;
@@ -31,7 +32,7 @@ public final class OsmParser {
     public static OsmData parse(InputStream in) throws IOException {
         Map<Long, double[]> nodes = new HashMap<>();
         List<OsmData.Way> ways = new ArrayList<>();
-        List<OsmData.Point> points = new ArrayList<>();
+        Map<Long, OsmData.Point> points = new LinkedHashMap<>();
 
         // State of the element we are inside of.
         long id = 0;
@@ -77,7 +78,9 @@ public final class OsmParser {
                     switch (xml.getLocalName()) {
                         case "node" -> {
                             if (tags != null && !tags.isEmpty()) {
-                                points.add(new OsmData.Point(id, lat, lon, tags));
+                                points.put(id, new OsmData.Point(id, lat, lon, tags));
+                            } else {
+                                points.remove(id);
                             }
                             tags = null;
                         }
@@ -96,6 +99,6 @@ public final class OsmParser {
         } catch (XMLStreamException | NumberFormatException | NullPointerException e) {
             throw new IOException("This is not a valid OSM XML file: " + e.getMessage(), e);
         }
-        return new OsmData(nodes, ways, points);
+        return new OsmData(nodes, ways, new ArrayList<>(points.values()));
     }
 }

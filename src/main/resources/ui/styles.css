@@ -1,0 +1,20 @@
+/* Small adjustments on top of the default JavaFX look. */
+.root {
+    -fx-font-size: 13px;
+}
+
+.tab-pane > .tab-header-area {
+    -fx-padding: 4 4 0 4;
+}
+
+.button, .toggle-button {
+    -fx-max-width: infinity;   /* buttons of the side panels take the whole width */
+}
+
+.toggle-button:selected {
+    -fx-base: #ffcc80;         /* an active click mode is clearly orange */
+}
+
+.list-view {
+    -fx-font-size: 12px;
+}
