@@ -1,5 +1,4 @@
 package com.erp.ui;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.erp.api.AreaDownloadService;
@@ -18,7 +17,7 @@ import java.time.Duration;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-class AcceptanceScenariosTest {
+class AcceptanceScenariosTest{
     static final HttpFetcher NO_HTTP = new HttpFetcher() {
         public byte[] get(URI uri) { throw new AssertionError("Offline reload must not call HTTP"); }
         public byte[] postForm(URI uri, String body) { throw new AssertionError("Offline reload must not call HTTP"); }

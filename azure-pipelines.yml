@@ -1,6 +1,8 @@
 trigger:
   branches:
     include: ['*']
+  tags:
+    include: ['v*']
 
 pr:
   branches:
@@ -82,3 +84,96 @@ stages:
               publishJUnitResults: true
               testResultsFiles: '**/surefire-reports/TEST-*.xml'
               testRunTitle: Quality
+
+  - stage: Package
+    displayName: Package (installers and GitHub Release)
+    dependsOn: Quality
+    condition: and(succeeded(), or(eq(variables['Build.SourceBranch'], 'refs/heads/main'), startsWith(variables['Build.SourceBranch'], 'refs/tags/v')))
+    variables:
+      appVersion: 1.0.$[counter('package', 1)]
+    jobs:
+      - job: installers
+        displayName: jpackage
+        strategy:
+          matrix:
+            linux:
+              imageName: ubuntu-latest
+            mac:
+              imageName: macOS-latest
+            windows:
+              imageName: windows-latest
+        pool:
+          vmImage: $(imageName)
+        steps:
+          - task: Cache@2
+            displayName: Cache Maven repository
+            inputs:
+              key: 'maven | "$(Agent.OS)" | **/pom.xml'
+              restoreKeys: |
+                maven | "$(Agent.OS)"
+              path: $(MAVEN_CACHE_FOLDER)
+
+          - task: JavaToolInstaller@0
+            displayName: Use JDK 17
+            inputs:
+              versionSpec: '17'
+              jdkArchitectureOption: x64
+              jdkSourceOption: PreInstalled
+
+          - bash: ./packaging/jpackage-linux.sh "$(appVersion)"
+            displayName: Build the Linux installer (.deb)
+            condition: eq(variables['Agent.OS'], 'Linux')
+            env:
+              MAVEN_OPTS: -Dmaven.repo.local=$(MAVEN_CACHE_FOLDER)
+
+          - bash: ./packaging/jpackage-mac.sh "$(appVersion)"
+            displayName: Build the macOS installer (.dmg)
+            condition: eq(variables['Agent.OS'], 'Darwin')
+            env:
+              MAVEN_OPTS: -Dmaven.repo.local=$(MAVEN_CACHE_FOLDER)
+
+          - powershell: ./packaging/jpackage-windows.ps1 -Version "$(appVersion)"
+            displayName: Build the Windows installer (.msi)
+            condition: eq(variables['Agent.OS'], 'Windows_NT')
+            env:
+              MAVEN_OPTS: -Dmaven.repo.local=$(MAVEN_CACHE_FOLDER)
+
+          - task: PublishPipelineArtifact@1
+            displayName: Publish the installer
+            inputs:
+              targetPath: target/installer
+              artifact: installer-$(Agent.OS)
+
+      - job: release
+        displayName: GitHub Release
+        dependsOn: installers
+        steps:
+          - checkout: none
+
+          - task: DownloadPipelineArtifact@2
+            displayName: Download the three installers
+            inputs:
+              path: $(Pipeline.Workspace)/installers
+
+          - task: GitHubRelease@1
+            displayName: Release for the version tag
+            condition: startsWith(variables['Build.SourceBranch'], 'refs/tags/v')
+            inputs:
+              gitHubConnection: github-erp
+              repositoryName: $(Build.Repository.Name)
+              action: create
+              tagSource: gitTag
+              assets: $(Pipeline.Workspace)/installers/**/*
+
+          - task: GitHubRelease@1
+            displayName: Update the latest pre-release
+            condition: eq(variables['Build.SourceBranch'], 'refs/heads/main')
+            inputs:
+              gitHubConnection: github-erp
+              repositoryName: $(Build.Repository.Name)
+              action: edit
+              tag: latest
+              title: Latest build from main
+              isPreRelease: true
+              assetUploadMode: replace
+              assets: $(Pipeline.Workspace)/installers/**/*
