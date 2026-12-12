@@ -1,9 +1,5 @@
 package com.erp.osm;
 
-/**
- * The kinds of road an ambulance can drive on, with the speed used when the
- * street has no maxspeed tag.
- */
 public enum RoadType {
     MOTORWAY(90),
     TRUNK(80),
@@ -25,15 +21,10 @@ public enum RoadType {
         return defaultKmh;
     }
 
-    /**
-     * @param highway the value of the OSM "highway" tag
-     * @return the road type, or null for something a car cannot use (footway, steps, path...)
-     */
     public static RoadType fromHighwayTag(String highway) {
         if (highway == null) {
             return null;
         }
-        // "primary_link" is the slip road of a primary road: same type.
         String v = highway.endsWith("_link") ? highway.substring(0, highway.length() - 5) : highway;
         return switch (v) {
             case "motorway" -> MOTORWAY;

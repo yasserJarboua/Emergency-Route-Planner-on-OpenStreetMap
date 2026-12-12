@@ -8,7 +8,6 @@ import com.erp.core.Viewport;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 
-/** Draws every road of the graph as a thin line, so the user sees what was downloaded. */
 public final class RoadLayer implements MapLayer {
 
     private final RoadGraph graph;
@@ -28,7 +27,6 @@ public final class RoadLayer implements MapLayer {
         }
     }
 
-    /** Draws one edge with the current colour and width, unless it is completely off the screen. */
     public static void strokeEdge(GraphicsContext gc, Viewport vp, RoadGraph g, Edge e) {
         double x1 = vp.toX(g.lat(e.from()), g.lon(e.from()));
         double y1 = vp.toY(g.lat(e.from()), g.lon(e.from()));
@@ -42,7 +40,6 @@ public final class RoadLayer implements MapLayer {
         gc.strokeLine(x1, y1, x2, y2);
     }
 
-    /** Draws all the edges of a route with the current colour and width. */
     public static void strokeRoute(GraphicsContext gc, Viewport vp, RoadGraph g, Route route) {
         if (route == null) {
             return;

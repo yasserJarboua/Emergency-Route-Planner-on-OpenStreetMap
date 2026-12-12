@@ -23,7 +23,6 @@ import org.testfx.api.FxRobot;
 import org.testfx.framework.junit5.ApplicationExtension;
 import org.testfx.framework.junit5.Start;
 
-/** The real MapView in a headless window: layers are drawn in order, clicks become positions. */
 @Tag("ui")
 @ExtendWith(ApplicationExtension.class)
 class MapViewTest {
@@ -66,7 +65,7 @@ class MapViewTest {
             return map.canvas().snapshot(null, null);
         });
         assertEquals(List.of("red", "blue"), order);
-        assertEquals(Color.BLUE, image.getPixelReader().getColor(100, 200));     // blue covers red on the left
+        assertEquals(Color.BLUE, image.getPixelReader().getColor(100, 200));
         assertEquals(Color.RED, image.getPixelReader().getColor(500, 200));
     }
 
@@ -80,7 +79,6 @@ class MapViewTest {
             return map.canvas().snapshot(null, null);
         });
         assertNotNull(image);
-        // The attribution box (bottom-right, almost white) is lighter than the map background.
         Color box = image.getPixelReader().getColor(408, 382);
         Color background = image.getPixelReader().getColor(5, 5);
         assertTrue(box.getBrightness() > background.getBrightness(), "attribution box expected, got " + box);
@@ -97,8 +95,8 @@ class MapViewTest {
             });
             return null;
         });
-        robot.clickOn(map);                                    // clicks the middle of the map
-        FxTestSupport.onFxThread(() -> null);                  // wait until the click has been handled
+        robot.clickOn(map);
+        FxTestSupport.onFxThread(() -> null);
         assertEquals(33.59, clicked[0], 0.001);
         assertEquals(-7.62, clicked[1], 0.001);
     }

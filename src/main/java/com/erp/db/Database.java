@@ -7,22 +7,14 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 
-/**
- * Opens the SQLite file and brings its schema up to date.
- *
- * SQLite is embedded: the whole database is one file and there is no server.
- * A desktop application with one user needs only one connection, shared by all DAOs.
- */
 public final class Database implements AutoCloseable {
 
     private final Connection connection;
 
-    /** Opens (and creates if needed) the database file. */
     public Database(Path file) {
         this("jdbc:sqlite:" + prepare(file));
     }
 
-    /** A database that lives in memory and disappears when closed. For tests. */
     public static Database inMemory() {
         return new Database("jdbc:sqlite::memory:");
     }
@@ -31,7 +23,6 @@ public final class Database implements AutoCloseable {
         try {
             connection = DriverManager.getConnection(url);
             try (Statement st = connection.createStatement()) {
-                // SQLite ignores foreign keys (and ON DELETE CASCADE) unless this is switched on.
                 st.execute("PRAGMA foreign_keys = ON");
             }
             MigrationRunner.migrate(connection);

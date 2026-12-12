@@ -44,7 +44,7 @@ class MercatorViewportTest {
         MercatorViewport vp = viewport();
         double lat = vp.toLat(200, 200);
         double lon = vp.toLon(200, 200);
-        vp.pan(50, -30);                                       // drag 50 px right, 30 px up
+        vp.pan(50, -30);
         assertEquals(250, vp.toX(lat, lon), 1e-6);
         assertEquals(170, vp.toY(lat, lon), 1e-6);
     }

@@ -16,19 +16,10 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
-/**
- * "Choose and download an area".
- *
- * Move and zoom the map until it shows the district you want, give it a name and
- * press Download: the visible rectangle is fetched from Overpass and stored.
- * The list below shows the areas already stored, with their download date; they
- * load without internet. The sample district file can be imported the same way.
- */
 public final class AreaChooserScreen extends VBox {
 
     private static final DateTimeFormatter DATE =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.systemDefault());
-    /** Larger rectangles are refused: the download would be huge and slow for the public server. */
     private static final double MAX_DEGREES = 0.12;
 
     private final AreaDownloadService service;
@@ -69,7 +60,6 @@ public final class AreaChooserScreen extends VBox {
         refreshList();
     }
 
-    /** The stored areas, most recent first. */
     public List<Area> savedAreas() {
         return saved;
     }

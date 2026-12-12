@@ -12,19 +12,6 @@ import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
 
-/**
- * Reads an OSM XML file with StAX, the streaming XML parser of Java SE.
- *
- * StAX hands us one element at a time ("start of node", "start of tag", "end of way"...),
- * so a file of many megabytes is read without loading the whole document in memory.
- *
- * An OSM file looks like this:
- * <pre>
- *   &lt;node id="1" lat="33.59" lon="-7.62"/&gt;
- *   &lt;node id="9" lat="33.58" lon="-7.61"&gt;&lt;tag k="amenity" v="hospital"/&gt;&lt;/node&gt;
- *   &lt;way id="100"&gt;&lt;nd ref="1"/&gt;&lt;nd ref="2"/&gt;&lt;tag k="highway" v="residential"/&gt;&lt;/way&gt;
- * </pre>
- */
 public final class OsmParser {
 
     private OsmParser() {}
@@ -34,12 +21,11 @@ public final class OsmParser {
         List<OsmData.Way> ways = new ArrayList<>();
         Map<Long, OsmData.Point> points = new LinkedHashMap<>();
 
-        // State of the element we are inside of.
         long id = 0;
         double lat = 0;
         double lon = 0;
-        Map<String, String> tags = null;   // null when we are not inside a node or a way
-        List<Long> refs = null;            // null when we are not inside a way
+        Map<String, String> tags = null;
+        List<Long> refs = null;
 
         try {
             XMLInputFactory factory = XMLInputFactory.newInstance();

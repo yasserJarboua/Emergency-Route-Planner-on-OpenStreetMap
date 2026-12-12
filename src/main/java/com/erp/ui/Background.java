@@ -6,19 +6,11 @@ import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import javafx.application.Platform;
 
-/**
- * Runs slow work (downloads, imports, address searches) away from the screen.
- *
- * JavaFX draws and reacts to the mouse on ONE thread. If a download ran on that
- * thread the window would freeze. So the work runs on a background thread and the
- * result comes back to the JavaFX thread with Platform.runLater, the only thread
- * that is allowed to touch the screen.
- */
 public final class Background {
 
     private static final ExecutorService POOL = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "erp-background");
-        t.setDaemon(true);                // does not keep the application alive when the window closes
+        t.setDaemon(true);
         return t;
     });
 

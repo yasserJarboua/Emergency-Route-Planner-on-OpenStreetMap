@@ -13,20 +13,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.PriorityQueue;
 
-/**
- * Bidirectional Dijkstra: one search forward from the start and one search
- * backward from the goal (following incoming edges), taking turns.
- *
- * Two small circles that meet in the middle cover less area than one big circle,
- * so fewer nodes are visited.
- *
- * Every time an edge connects a node reached by one search to a node reached by
- * the other, we have a complete route; we remember the best one ("best", "meet").
- * We can stop when the smallest time waiting in the forward queue plus the smallest
- * time waiting in the backward queue is at least "best": no better route can appear.
- * Note that the first node finished by both searches is NOT always on the best route,
- * which is why the stop test is on the queues.
- */
 public final class BidirectionalDijkstra implements PathFinder {
 
     @Override
@@ -39,8 +25,8 @@ public final class BidirectionalDijkstra implements PathFinder {
         double[] distB = new double[n];
         Arrays.fill(distF, Double.POSITIVE_INFINITY);
         Arrays.fill(distB, Double.POSITIVE_INFINITY);
-        Edge[] parentF = new Edge[n];     // edge by which the forward search arrived
-        Edge[] parentB = new Edge[n];     // edge by which the node continues towards the goal
+        Edge[] parentF = new Edge[n];
+        Edge[] parentB = new Edge[n];
         boolean[] doneF = new boolean[n];
         boolean[] doneB = new boolean[n];
         PriorityQueue<double[]> queueF = new PriorityQueue<>(Comparator.comparingDouble(a -> a[0]));
@@ -117,7 +103,6 @@ public final class BidirectionalDijkstra implements PathFinder {
         if (meet < 0) {
             return Route.notFound(visited);
         }
-        // start ... meet (walk the forward parents backwards), then meet ... goal.
         List<Edge> edges = new ArrayList<>();
         for (int v = meet; v != from; v = parentF[v].from()) {
             edges.add(parentF[v]);

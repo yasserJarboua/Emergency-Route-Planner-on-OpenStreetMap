@@ -9,15 +9,6 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 
-/**
- * The interactive map: a Canvas on which the layers are drawn one over the other.
- *
- *  - drag with the mouse to move the map;
- *  - turn the wheel to zoom in or out around the mouse;
- *  - a click (without dragging) is given to the click handler as a latitude and a longitude.
- *
- * Every change ends with redraw(), which paints all layers again from the bottom up.
- */
 public final class MapView extends Pane {
 
     private final Canvas canvas = new Canvas(400, 300);
@@ -32,7 +23,6 @@ public final class MapView extends Pane {
         this(new MercatorViewport());
     }
 
-    /** Several map views can share one viewport: they then always show the same place. */
     public MapView(MercatorViewport viewport) {
         this.viewport = viewport;
         getChildren().add(canvas);
@@ -78,13 +68,12 @@ public final class MapView extends Pane {
         gc.setFill(Color.web("#e9e9e4"));
         gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
         for (MapLayer layer : layers) {
-            gc.save();                      // a layer cannot leave its colours or dashes to the next one
+            gc.save();
             layer.draw(gc, viewport);
             gc.restore();
         }
     }
 
-    /** @param layers drawn in this order: the first is at the bottom */
     public void setLayers(List<MapLayer> layers) {
         this.layers = new ArrayList<>(layers);
         redraw();
@@ -94,7 +83,6 @@ public final class MapView extends Pane {
         this.onMapClicked = handler;
     }
 
-    /** Called after each pan or zoom made with the mouse. */
     public void setOnViewChanged(Runnable handler) {
         this.onViewChanged = handler;
     }

@@ -44,7 +44,7 @@ class JdbcAreaDaoTest {
             for (int n = 0; n < original.nodeCount(); n++) {
                 assertEquals(original.lat(n), loaded.lat(n), 1e-12);
                 assertEquals(original.lon(n), loaded.lon(n), 1e-12);
-                assertEquals(original.outgoing(n), loaded.outgoing(n));     // same ids, times and names
+                assertEquals(original.outgoing(n), loaded.outgoing(n));
             }
             assertEquals(TestGraphs.A_to_patient_sec, new Dijkstra().find(loaded, GraphOverlay.EMPTY,
                     TestGraphs.Ambulance_A, TestGraphs.Patient, SearchObserver.NONE).totalSeconds(), 1e-9);
@@ -120,7 +120,7 @@ class JdbcAreaDaoTest {
             try (Statement st = db.connection().createStatement();
                  ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM edges")) {
                 rs.next();
-                assertEquals(0, rs.getInt(1));                 // ON DELETE CASCADE did its work
+                assertEquals(0, rs.getInt(1));
             }
         }
     }

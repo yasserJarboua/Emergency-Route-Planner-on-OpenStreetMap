@@ -12,18 +12,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * The only class that talks to the internet. It applies the rules of the
- * OpenStreetMap services to every call:
- *
- *  - a User-Agent header that says who we are;
- *  - at most one request per second to the same server;
- *  - every answer is stored on disk, and a stored answer is returned without any request;
- *  - a failure becomes an ApiException with a message a user can understand.
- *
- * The method is synchronized: requests go out one at a time, which makes the
- * "one per second" rule easy to guarantee even when the map and a search work together.
- */
 public final class RateLimitedHttpClient implements HttpFetcher {
 
     public static final String DEFAULT_USER_AGENT =
@@ -36,7 +24,7 @@ public final class RateLimitedHttpClient implements HttpFetcher {
     private final String userAgent;
     private final DiskCache cache;
     private final long minIntervalMillis;
-    private final Map<String, Long> lastRequestAt = new HashMap<>();   // server -> time of its last request
+    private final Map<String, Long> lastRequestAt = new HashMap<>();
 
     public RateLimitedHttpClient(String userAgent, DiskCache cache) {
         this(userAgent, cache, Duration.ofSeconds(1));
@@ -99,12 +87,10 @@ public final class RateLimitedHttpClient implements HttpFetcher {
         try {
             cache.write(key, response.body());
         } catch (IOException e) {
-            // The answer is good; failing to cache it only means one more download later.
         }
         return response.body();
     }
 
-    /** Sleeps until one interval has passed since the last request to this server. */
     private void waitForTurn(String host) throws ApiException {
         Long last = lastRequestAt.get(host);
         if (last != null) {

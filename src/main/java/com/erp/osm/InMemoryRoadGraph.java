@@ -6,10 +6,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * The real RoadGraph: positions in two arrays, and for each node the list of
- * edges that leave it and the list of edges that arrive at it.
- */
 public final class InMemoryRoadGraph implements RoadGraph {
 
     private final double[] lat;
@@ -19,9 +15,6 @@ public final class InMemoryRoadGraph implements RoadGraph {
     private final List<Edge> edges;
     private final double maxSpeedMps;
 
-    /**
-     * @param edges edge number i must have id i
-     */
     public InMemoryRoadGraph(double[] lat, double[] lon, List<Edge> edges) {
         this.lat = lat;
         this.lon = lon;
@@ -59,13 +52,8 @@ public final class InMemoryRoadGraph implements RoadGraph {
 
     @Override public double maxSpeedMps() { return maxSpeedMps; }
 
-    /** All edges; the edge at position i has id i. */
     public List<Edge> edges() { return edges; }
 
-    /**
-     * Looks at every node and keeps the closest. Simple, and fast enough for a
-     * district (a few tens of thousands of nodes, one call per click).
-     */
     @Override
     public int nearestNode(double atLat, double atLon) {
         double lonScale = Math.cos(Math.toRadians(atLat));

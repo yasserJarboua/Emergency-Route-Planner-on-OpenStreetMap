@@ -7,28 +7,16 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Turns the streets of an OSM file into a weighted directed graph.
- *
- * For every drivable way, each pair of consecutive points becomes one edge
- * (one-way street) or two edges (two-way street). The weight is a travel time:
- * length in metres divided by the speed of the street.
- *
- * Every point of a road becomes a graph node, not only the crossings. A crossing
- * is simply a node used by several streets. This keeps curved streets exact on the map.
- */
 public final class GraphBuilder {
 
     private GraphBuilder() {}
 
-    /** The graph used by the application: built, then cleaned of its dead parts. */
     public static InMemoryRoadGraph build(OsmData data) {
         return SccFilter.largestComponent(buildRaw(data));
     }
 
-    /** The graph before the dead parts are removed. */
     public static InMemoryRoadGraph buildRaw(OsmData data) {
-        Map<Long, Integer> indexOf = new HashMap<>();   // OSM node id -> graph node number
+        Map<Long, Integer> indexOf = new HashMap<>();
         List<double[]> positions = new ArrayList<>();
         List<Edge> edges = new ArrayList<>();
 
@@ -52,7 +40,7 @@ public final class GraphBuilder {
                 double[] a = data.nodes().get(ids.get(i));
                 double[] b = data.nodes().get(ids.get(i + 1));
                 if (a == null || b == null || ids.get(i).equals(ids.get(i + 1))) {
-                    continue;   // the extract was cut here: the point is outside the downloaded box
+                    continue;
                 }
                 int from = index(ids.get(i), a, indexOf, positions);
                 int to = index(ids.get(i + 1), b, indexOf, positions);

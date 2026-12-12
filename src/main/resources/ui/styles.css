@@ -1,4 +1,3 @@
-/* Small adjustments on top of the default JavaFX look. */
 .root {
     -fx-font-size: 13px;
 }
@@ -8,11 +7,11 @@
 }
 
 .button, .toggle-button {
-    -fx-max-width: infinity;   /* buttons of the side panels take the whole width */
+    -fx-max-width: infinity;
 }
 
 .toggle-button:selected {
-    -fx-base: #ffcc80;         /* an active click mode is clearly orange */
+    -fx-base: #ffcc80;
 }
 
 .list-view {

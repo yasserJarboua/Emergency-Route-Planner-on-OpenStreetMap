@@ -16,16 +16,6 @@ import javafx.application.Platform;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 
-/**
- * The background of the map: OpenStreetMap pictures of 256 x 256 pixels ("tiles").
- *
- * draw() works out which tiles cover the screen. A tile already in memory is
- * drawn at once. A missing tile is requested on a background thread (so the map
- * never freezes); when it arrives the map is asked to repaint.
- *
- * Tiles come through the shared HTTP client: one request per second, then the
- * disk cache. The first visit of a place fills in slowly; later visits are instant.
- */
 public final class TileLayer implements MapLayer {
 
     private static final int MAX_WAITING = 80;
@@ -51,11 +41,10 @@ public final class TileLayer implements MapLayer {
     @Override
     public void draw(GraphicsContext gc, Viewport vp) {
         if (!(vp instanceof MercatorViewport view)) {
-            return;                               // tiles only make sense in the Mercator projection
+            return;
         }
         int zoom = view.zoom();
         int tilesPerSide = 1 << zoom;
-        // World pixel of the top-left corner of the screen.
         double left = WebMercator.x(view.centerLon(), zoom) - view.width() / 2;
         double top = WebMercator.y(view.centerLat(), zoom) - view.height() / 2;
         int firstColumn = (int) Math.floor(left / WebMercator.TILE_SIZE);
@@ -66,7 +55,7 @@ public final class TileLayer implements MapLayer {
         for (int column = firstColumn; column <= lastColumn; column++) {
             for (int row = firstRow; row <= lastRow; row++) {
                 if (column < 0 || row < 0 || column >= tilesPerSide || row >= tilesPerSide) {
-                    continue;                     // outside the world
+                    continue;
                 }
                 String key = zoom + "/" + column + "/" + row;
                 Image image = images.get(key);
@@ -82,7 +71,7 @@ public final class TileLayer implements MapLayer {
 
     private void request(String key, int zoom, int column, int row) {
         if (requested.size() - images.size() > MAX_WAITING || !requested.add(key)) {
-            return;                               // already asked, or too many tiles waiting
+            return;
         }
         pool.submit(() -> {
             try {
@@ -90,9 +79,9 @@ public final class TileLayer implements MapLayer {
                 images.put(key, new Image(new ByteArrayInputStream(png)));
                 Platform.runLater(repaint);
             } catch (ApiException e) {
-                requested.remove(key);            // may be asked again later
+                requested.remove(key);
                 if (!errorReported) {
-                    errorReported = true;         // one message is enough
+                    errorReported = true;
                     Platform.runLater(() -> onError.accept("Map background unavailable: " + e.getMessage()));
                 }
             }

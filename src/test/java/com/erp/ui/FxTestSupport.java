@@ -15,19 +15,15 @@ import javafx.scene.image.PixelReader;
 import javafx.scene.image.WritableImage;
 import javax.imageio.ImageIO;
 
-/** Helpers shared by the tests that need a real JavaFX toolkit (tag "ui"). */
 final class FxTestSupport {
 
     static final Path SNAPSHOTS = Path.of("src", "test", "resources", "snapshots");
     static final Path DIFFS = Path.of("target", "visual-diff");
-    /** Two colour values closer than this are "the same" (anti-aliasing differs a little between machines). */
     static final int CHANNEL_TOLERANCE = 24;
-    /** At most this share of the pixels may differ. */
     static final double MAX_DIFFERENT_SHARE = 0.005;
 
     private FxTestSupport() {}
 
-    /** Runs the code on the JavaFX thread and waits for its result. */
     static <T> T onFxThread(Callable<T> work) throws Exception {
         CompletableFuture<T> future = new CompletableFuture<>();
         Platform.runLater(() -> {
@@ -53,13 +49,6 @@ final class FxTestSupport {
         return result;
     }
 
-    /**
-     * Compares the picture with src/test/resources/snapshots/NAME.png.
-     *
-     * With -Dsnapshots.update=true the stored picture is (re)written instead.
-     * On a mismatch, the picture obtained and a picture of the differences (in red)
-     * are written to target/visual-diff/, which the pipeline publishes.
-     */
     static void assertMatchesSnapshot(WritableImage image, String name) throws IOException {
         BufferedImage actual = toBufferedImage(image);
         Path stored = SNAPSHOTS.resolve(name + ".png");

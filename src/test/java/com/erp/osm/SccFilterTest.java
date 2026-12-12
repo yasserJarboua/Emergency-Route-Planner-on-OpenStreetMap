@@ -27,7 +27,6 @@ class SccFilterTest {
 
     @Test
     void aOneWayDeadEndIsRemoved() {
-        // 0 <-> 1 <-> 2, and 2 -> 3 one-way: from 3 nobody comes back.
         TestGraphs.Builder builder = new TestGraphs.Builder();
         for (int i = 0; i < 4; i++) {
             builder.node(0, i * 0.001);

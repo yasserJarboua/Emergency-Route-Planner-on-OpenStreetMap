@@ -28,7 +28,6 @@ import javafx.scene.control.TabPane;
 import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
 
-/** P1's city workflow, adapted from the ZIP entry point to the current team contracts. */
 public final class App extends Application {
     private final Path dataDirectory;
     private final HttpFetcher suppliedHttp;
@@ -43,7 +42,6 @@ public final class App extends Application {
                 Path.of(System.getProperty("user.home"), ".emergency-route-planner").toString())), null);
     }
 
-    /** Isolated storage and HTTP injection for the application startup test. */
     App(Path dataDirectory, HttpFetcher http) {
         this.dataDirectory = dataDirectory;
         this.suppliedHttp = http;
