@@ -47,13 +47,14 @@ class EquivalenceOn200PairsTest {
         PathFinder dijkstra = new Dijkstra();
         PathFinder aStar = new AStar();
         PathFinder bidirectional = new BidirectionalDijkstra();
+        PathFinder alt = Alt.forGraph(g);
         Random random = new Random(SEED);
         for (int i = 0; i < PAIRS; i++) {
             int from = random.nextInt(g.nodeCount());
             int to = random.nextInt(g.nodeCount());
             Route expected = dijkstra.find(g, overlay, from, to, SearchObserver.NONE);
             String trip = "trip " + i + " (" + from + " -> " + to + ")";
-            for (PathFinder other : new PathFinder[] {aStar, bidirectional}) {
+            for (PathFinder other : new PathFinder[] {aStar, bidirectional, alt}) {
                 Route r = other.find(g, overlay, from, to, SearchObserver.NONE);
                 assertEquals(expected.totalSeconds(), r.totalSeconds(), 1e-6,
                         other.getClass().getSimpleName() + " disagrees on " + trip);

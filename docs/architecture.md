@@ -15,7 +15,7 @@ One Maven module, Java 17, with feature packages and shared interfaces in `com.e
 | osm | Parse/build/SCC; hospital and station helpers | P1; P2 for POIs |
 | api | HTTP/cache/Overpass/tiles; area orchestration | P1; P3 for area service |
 | db | Database, migrations and area graph; POI/scenario DAOs | P1; P2/P3 for feature data |
-| algo | BFS/bidirectional; Dijkstra/multi-source; A* | P1; P2; P3 |
+| algo | BFS/bidirectional; Dijkstra/multi-source; A*, ALT landmarks | P1; P2; P3 |
 | ui.map | Projection, canvas, tiles, roads and area chooser | P1 |
 | dispatch | Ambulance selection, clock, fleet and directions | P2 |
 | coverage / overlay / ui.visualiser | Coverage, scenarios and algorithm playback | P3 |

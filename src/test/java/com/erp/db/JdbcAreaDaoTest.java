@@ -58,10 +58,10 @@ class JdbcAreaDaoTest {
         Route expected = new Dijkstra().find(original, GraphOverlay.EMPTY,
                 TestGraphs.Ambulance_A, TestGraphs.Patient, SearchObserver.NONE);
         long id;
-        try (Database db = new Database(file)) {
+        try (Database db = Database.open(file)) {
             id = new JdbcAreaDao(db).save(area("Saved district", DOWNLOADED), original);
         }
-        try (Database db = new Database(file)) {
+        try (Database db = Database.open(file)) {
             JdbcAreaDao dao = new JdbcAreaDao(db);
             assertEquals(List.of(new Area(id, "Saved district", 33.56, -7.65, 33.59, -7.61, DOWNLOADED)),
                     dao.findAll());

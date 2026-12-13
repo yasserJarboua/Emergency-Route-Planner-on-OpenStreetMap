@@ -6,11 +6,13 @@ import com.erp.dispatch.DirectionsBuilder;
 import com.erp.dispatch.DispatchDecision;
 import com.erp.dispatch.DispatchService;
 import com.erp.dispatch.SimulatedClock;
+import com.erp.ui.Cards;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.Separator;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.time.Duration;
@@ -34,13 +36,15 @@ public final class DispatchPanel extends VBox {
     private final Runnable redraw;
     private final DirectionsBuilder directions;
     private final Label clockLabel = new Label();
-    private final Label summary = new Label("No incident yet.");
+    private final Label summaryTitle = new Label("No incident yet.");
+    private final Label summary = new Label("Click the map in \"report an incident\" mode, or search an address.");
+    private final VBox summaryCard;
     private final DirectionsList directionsList = new DirectionsList();
     private BiFunction<Double, Double, String> districtOf = (lat, lon) -> "Unknown";
 
     public DispatchPanel(RoadGraph graph, DispatchService service, SimulatedClock clock,
                          RouteLayer routeLayer, Runnable redraw) {
-        super(8);
+        super(12);
         this.graph = Objects.requireNonNull(graph);
         this.service = Objects.requireNonNull(service);
         this.clock = Objects.requireNonNull(clock);
@@ -48,22 +52,37 @@ public final class DispatchPanel extends VBox {
         this.redraw = Objects.requireNonNull(redraw);
         this.directions = new DirectionsBuilder(graph);
 
+        summaryTitle.getStyleClass().add("summary-title");
+        summaryTitle.setWrapText(true);
+        summaryTitle.setMinHeight(Region.USE_PREF_SIZE);
+        summary.getStyleClass().add("summary-details");
         summary.setWrapText(true);
+        summary.setMinHeight(Region.USE_PREF_SIZE);
         Button plusOne = new Button("+1 min");
         Button plusTen = new Button("+10 min");
         plusOne.setOnAction(e -> advance(Duration.ofMinutes(1)));
         plusTen.setOnAction(e -> advance(Duration.ofMinutes(10)));
+        HBox.setHgrow(plusOne, Priority.ALWAYS);
+        HBox.setHgrow(plusTen, Priority.ALWAYS);
+        clockLabel.getStyleClass().add("clock");
         updateClock();
 
+        HBox clockRow = new HBox(10, clockLabel, plusOne, plusTen);
+        clockRow.setAlignment(Pos.CENTER_LEFT);
+        VBox clockCard = Cards.card("Simulated clock", clockRow,
+                Cards.caption("Move time forward so busy ambulances finish their job and become free again."));
+        summaryCard = Cards.card(null, Cards.caption("LAST DISPATCH"), summaryTitle, summary);
+        summaryCard.getStyleClass().add("summary-card");
+        VBox directionsCard = Cards.card(null, directionsList);
         VBox.setVgrow(directionsList, Priority.ALWAYS);
-        getChildren().addAll(new HBox(6, clockLabel, plusOne, plusTen), new Separator(), summary, directionsList);
-        setPrefWidth(340);
-        setStyle("-fx-padding: 8;");
+        VBox.setVgrow(directionsCard, Priority.ALWAYS);
+        directionsCard.setMinHeight(220);
+        getChildren().addAll(clockCard, summaryCard, directionsCard);
     }
 
     public void enableAddressSearch(NominatimClient nominatim, NominatimClient.Bounds bounds) {
-        getChildren().add(0, new AddressSearchBox(nominatim, bounds,
-                place -> dispatchAt(place.lat(), place.lon(), place.displayName())));
+        getChildren().add(0, Cards.card("Incident address", new AddressSearchBox(nominatim, bounds,
+                place -> dispatchAt(place.lat(), place.lon(), place.displayName()))));
     }
 
     public void setDistrictResolver(BiFunction<Double, Double, String> districtOf) {
@@ -80,16 +99,26 @@ public final class DispatchPanel extends VBox {
         if (decision.isPresent()) {
             DispatchDecision d = decision.get();
             routeLayer.show(d);
-            summary.setText(String.join("\n", summaryLines(d)));
+            List<String> lines = summaryLines(d);
+            summaryTitle.setText(lines.get(0));
+            summary.setText(String.join("\n", lines.subList(1, lines.size())));
+            markSummary("summary-ok");
             directionsList.show(directions.build(d.toPatient()),
                     d.hasHospital() ? directions.build(d.toHospital()) : List.of());
         } else {
             routeLayer.showIncident(lat, lon);
+            summaryTitle.setText("No free ambulance");
             summary.setText("No free ambulance can reach this incident. It has been logged.");
+            markSummary("summary-alert");
             directionsList.clear();
         }
         redraw.run();
         return decision;
+    }
+
+    private void markSummary(String style) {
+        summaryCard.getStyleClass().removeAll("summary-ok", "summary-alert");
+        summaryCard.getStyleClass().add(style);
     }
 
     private void advance(Duration duration) {
@@ -99,7 +128,7 @@ public final class DispatchPanel extends VBox {
     }
 
     private void updateClock() {
-        clockLabel.setText("Clock " + CLOCK_FORMAT.format(clock.now()));
+        clockLabel.setText(CLOCK_FORMAT.format(clock.now()));
     }
 
     public static String minutes(double seconds) {

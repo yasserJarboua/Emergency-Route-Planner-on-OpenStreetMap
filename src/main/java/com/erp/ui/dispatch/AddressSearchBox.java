@@ -2,6 +2,8 @@ package com.erp.ui.dispatch;
 
 import com.erp.api.NominatimClient;
 import com.erp.ui.Background;
+import com.erp.ui.Cards;
+import javafx.beans.binding.Bindings;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
@@ -25,14 +27,18 @@ public final class AddressSearchBox extends VBox {
 
     public AddressSearchBox(NominatimClient nominatim, NominatimClient.Bounds bounds,
                             Consumer<NominatimClient.Place> onPlaceChosen) {
-        super(4);
+        super(8);
         this.nominatim = Objects.requireNonNull(nominatim);
         this.bounds = bounds;
         this.onPlaceChosen = Objects.requireNonNull(onPlaceChosen);
 
-        address.setPromptText("Address of the incident");
+        address.setPromptText("Street, number or place");
         HBox.setHgrow(address, Priority.ALWAYS);
-        results.setPrefHeight(110);
+        Cards.primary(search);
+        search.setMinWidth(80);
+        results.setPrefHeight(120);
+        results.visibleProperty().bind(Bindings.isNotEmpty(results.getItems()));
+        results.managedProperty().bind(results.visibleProperty());
         results.setCellFactory(list -> new ListCell<>() {
             @Override
             protected void updateItem(NominatimClient.Place place, boolean empty) {
@@ -45,11 +51,14 @@ public final class AddressSearchBox extends VBox {
                 this.onPlaceChosen.accept(place);
             }
         });
+        message.getStyleClass().add("caption");
         message.setWrapText(true);
+        message.visibleProperty().bind(message.textProperty().isNotEmpty());
+        message.managedProperty().bind(message.visibleProperty());
 
         search.setOnAction(e -> runSearch());
         address.setOnAction(e -> search.fire());
-        getChildren().addAll(new HBox(4, address, search), results, message);
+        getChildren().addAll(new HBox(8, address, search), results, message);
     }
 
     private void runSearch() {

@@ -9,17 +9,13 @@ import java.sql.Statement;
 
 public final class Database implements AutoCloseable {
 
+    private static Database instance;
+
     private final Connection connection;
+    private final Path file;
 
-    public Database(Path file) {
-        this("jdbc:sqlite:" + prepare(file));
-    }
-
-    public static Database inMemory() {
-        return new Database("jdbc:sqlite::memory:");
-    }
-
-    private Database(String url) {
+    private Database(String url, Path file) {
+        this.file = file;
         try {
             connection = DriverManager.getConnection(url);
             try (Statement st = connection.createStatement()) {
@@ -31,15 +27,40 @@ public final class Database implements AutoCloseable {
         }
     }
 
+    public static synchronized Database open(Path file) {
+        Path absolute = prepare(file);
+        if (instance != null) {
+            if (instance.file.equals(absolute)) {
+                return instance;
+            }
+            throw new IllegalStateException("The database " + instance.file
+                    + " is already open. Close it before opening " + absolute + ".");
+        }
+        instance = new Database("jdbc:sqlite:" + absolute, absolute);
+        return instance;
+    }
+
+    public static synchronized Database instance() {
+        if (instance == null) {
+            throw new IllegalStateException("No database is open.");
+        }
+        return instance;
+    }
+
+    public static Database inMemory() {
+        return new Database("jdbc:sqlite::memory:", null);
+    }
+
     private static Path prepare(Path file) {
+        Path absolute = file.toAbsolutePath().normalize();
         try {
-            if (file.toAbsolutePath().getParent() != null) {
-                Files.createDirectories(file.toAbsolutePath().getParent());
+            if (absolute.getParent() != null) {
+                Files.createDirectories(absolute.getParent());
             }
         } catch (java.io.IOException e) {
             throw new DataAccessException("Cannot create the folder of " + file, e);
         }
-        return file.toAbsolutePath();
+        return absolute;
     }
 
     public Connection connection() {
@@ -48,6 +69,11 @@ public final class Database implements AutoCloseable {
 
     @Override
     public void close() {
+        synchronized (Database.class) {
+            if (instance == this) {
+                instance = null;
+            }
+        }
         try {
             connection.close();
         } catch (SQLException e) {

@@ -45,11 +45,11 @@ class MigrationRunnerTest {
     @Test
     void openingTheSameFileTwiceAppliesEachScriptOnce() throws Exception {
         Path file = Files.createTempDirectory("erp-db").resolve("erp.db");
-        try (Database first = new Database(file)) {
+        try (Database first = Database.open(file)) {
             first.connection().createStatement().execute("INSERT INTO areas(name, min_lat, min_lon, max_lat, "
                     + "max_lon, downloaded_at) VALUES ('kept', 0, 0, 1, 1, '2026-11-16T08:00:00Z')");
         }
-        try (Database second = new Database(file)) {
+        try (Database second = Database.open(file)) {
             assertEquals(List.of("kept"), column(second, "SELECT name FROM areas"));
             assertEquals(MigrationRunner.SCRIPTS.size(), column(second, "SELECT script FROM schema_version").size());
         }

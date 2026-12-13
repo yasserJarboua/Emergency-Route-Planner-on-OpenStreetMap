@@ -1,5 +1,6 @@
 package com.erp.ui.visualiser;
 import com.erp.algo.AStar;
+import com.erp.algo.Alt;
 import com.erp.algo.Dijkstra;
 import com.erp.api.TileLoader;
 import com.erp.core.GraphOverlay;
@@ -7,6 +8,7 @@ import com.erp.core.PathFinder;
 import com.erp.core.RoadGraph;
 import com.erp.core.Route;
 import com.erp.core.SearchObserver;
+import com.erp.ui.Cards;
 import com.erp.ui.map.AttributionLayer;
 import com.erp.ui.map.MapView;
 import com.erp.ui.map.MercatorViewport;
@@ -19,12 +21,15 @@ import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
@@ -37,6 +42,9 @@ public final class VisualiserView extends BorderPane{
     private final TileLayer rightTiles;
     private final Label leftCounter = new Label("Dijkstra");
     private final Label rightCounter = new Label("A*");
+    private final Label rightTitle = Cards.title("A*");
+    private final Label rightDescription = Cards.caption("");
+    private final ComboBox<String> rightChoice = new ComboBox<>();
     private final Label hint = new Label("Load an area first.");
     private final Slider speed = new Slider(1, 400, 40);
 
@@ -44,8 +52,10 @@ public final class VisualiserView extends BorderPane{
     private GraphOverlay overlay=GraphOverlay.EMPTY;
     private ExploredLayer leftLayer;
     private ExploredLayer rightLayer;
+    private LandmarkLayer landmarkLayer;
+    private Alt alt;
     private Side dijkstra;
-    private Side aStar;
+    private Side second;
     private int start=-1;
     private int goal=-1;
 
@@ -59,16 +69,17 @@ public final class VisualiserView extends BorderPane{
         right.setOnViewChanged(left::redraw);
         left.setOnMapClicked(this::clicked);
         right.setOnMapClicked(this::clicked);
-        VBox leftBox = new VBox(4, new Label("Dijkstra: spreads in every direction"), left, leftCounter);
-        VBox rightBox = new VBox(4, new Label("A*: heads towards the goal"), right, rightCounter);
-        VBox.setVgrow(left, Priority.ALWAYS);
-        VBox.setVgrow(right, Priority.ALWAYS);
-        HBox.setHgrow(leftBox, Priority.ALWAYS);
-        HBox.setHgrow(rightBox, Priority.ALWAYS);
-        HBox maps = new HBox(8, leftBox, rightBox);
-        maps.setPadding(new Insets(8));
+        VBox leftBox = mapCard(Cards.title("Dijkstra"), Cards.caption("Spreads in every direction"), left, leftCounter);
+        VBox rightBox = mapCard(rightTitle, rightDescription, right, rightCounter);
+        rightChoice.getItems().setAll(A_STAR, ALT);
+        rightChoice.setValue(A_STAR);
+        rightChoice.setMaxWidth(Region.USE_PREF_SIZE);
+        rightChoice.setOnAction(e -> rightAlgorithmChanged());
+        describeRightSide();
+        HBox maps = new HBox(12, leftBox, rightBox);
+        maps.setPadding(new Insets(12));
         setCenter(maps);
-        Button play = new Button("Play");
+        Button play = Cards.primary(new Button("Play"));
         play.setOnAction(e -> forBoth(PlaybackController::play));
         Button pause = new Button("Pause");
         pause.setOnAction(e -> forBoth(PlaybackController::pause));
@@ -82,13 +93,46 @@ public final class VisualiserView extends BorderPane{
             forBoth(PlaybackController::reset);
             refresh();
         });
-        HBox controls = new HBox(8, play, pause, step, reset, new Label("Speed"), speed, hint);
-        controls.setPadding(new Insets(8));
+        hint.getStyleClass().add("caption");
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        speed.setPrefWidth(160);
+        HBox controls = new HBox(play, pause, step, reset, Cards.caption("Speed"), speed,
+                Cards.caption("Compare with"), rightChoice, hint, spacer,
+                legendItem("legend-dot", "#1ea03c", "Start"), legendItem("legend-dot", "#d71e1e", "Goal"),
+                legendItem("legend-line", "linear-gradient(to right, #1a1ae6, #1ae6e6, #1ae61a, #e6e61a, #e61a1a)",
+                        "Explored, early to late"),
+                legendItem("legend-dot", "#ffeb00", "Frontier"), legendItem("legend-line", "black", "Route"),
+                legendItem("legend-dot", "#8e24aa", "Landmark"));
+        controls.getStyleClass().add("toolbar-bar");
         setBottom(controls);
         Timeline timer = new Timeline(new KeyFrame(Duration.millis(33), e -> tick()));
         timer.setCycleCount(Animation.INDEFINITE);
         timer.play();
     }
+    private static final String A_STAR = "A*";
+    private static final String ALT = "ALT (A*, landmarks)";
+
+    private static VBox mapCard(Label title, Label description, MapView map, Label counter) {
+        HBox header = new HBox(8, title, description);
+        header.setAlignment(Pos.BASELINE_LEFT);
+        counter.getStyleClass().add("counter");
+        VBox box = new VBox(header, map, counter);
+        box.getStyleClass().add("map-card");
+        VBox.setVgrow(map, Priority.ALWAYS);
+        HBox.setHgrow(box, Priority.ALWAYS);
+        return box;
+    }
+
+    private static HBox legendItem(String shape, String colour, String text) {
+        Region swatch = new Region();
+        swatch.getStyleClass().add(shape);
+        swatch.setStyle("-fx-background-color: " + colour + ";");
+        HBox item = new HBox(5, swatch, Cards.caption(text));
+        item.setAlignment(Pos.CENTER_LEFT);
+        return item;
+    }
+
     public void setArea(RoadGraph graph, GraphOverlay overlay, double minLat, double minLon,
                         double maxLat, double maxLon) {
         this.graph = graph;
@@ -96,14 +140,17 @@ public final class VisualiserView extends BorderPane{
         this.start = -1;
         this.goal = -1;
         this.dijkstra = null;
-        this.aStar = null;
+        this.second = null;
         leftLayer = new ExploredLayer(graph);
         rightLayer = new ExploredLayer(graph);
         left.setLayers(List.of(leftTiles, new RoadLayer(graph), leftLayer, new AttributionLayer()));
-        right.setLayers(List.of(rightTiles, new RoadLayer(graph), rightLayer, new AttributionLayer()));
+        alt = Alt.forGraph(graph);
+        landmarkLayer = new LandmarkLayer(graph);
+        right.setLayers(List.of(rightTiles, new RoadLayer(graph), rightLayer, landmarkLayer, new AttributionLayer()));
+        describeRightSide();
         viewport.fit(minLat, minLon, maxLat, maxLon);
         leftCounter.setText("Dijkstra");
-        rightCounter.setText("A*");
+        rightCounter.setText(rightName());
         hint.setText("Click a start point on a map.");
         refresh();
     }
@@ -117,7 +164,7 @@ public final class VisualiserView extends BorderPane{
             start = node;
             goal = -1;
             dijkstra = null;
-            aStar = null;
+            second = null;
             leftLayer.setSearch(null, null);
             rightLayer.setSearch(null, null);
             hint.setText("Now click the goal.");
@@ -125,9 +172,9 @@ public final class VisualiserView extends BorderPane{
         else{
             goal=node;
             dijkstra = run(new Dijkstra());
-            aStar = run(new AStar());
+            second = run(rightFinder());
             leftLayer.setSearch(dijkstra.recorder(), dijkstra.route());
-            rightLayer.setSearch(aStar.recorder(), aStar.route());
+            rightLayer.setSearch(second.recorder(), second.route());
             forBoth(PlaybackController::play);
             hint.setText("Playing. Click again to choose a new start.");
         }
@@ -135,6 +182,46 @@ public final class VisualiserView extends BorderPane{
         rightLayer.setEndpoints(start, goal);
         refresh();
     }
+    private boolean altChosen() {
+        return ALT.equals(rightChoice.getValue());
+    }
+
+    private String rightName() {
+        return altChosen() ? "ALT" : "A*";
+    }
+
+    private PathFinder rightFinder() {
+        return altChosen() && alt != null ? alt : new AStar();
+    }
+
+    private void describeRightSide() {
+        rightTitle.setText(rightName());
+        rightDescription.setText(altChosen()
+                ? "A* guided by travel times to and from " + Alt.DEFAULT_LANDMARKS + " landmarks"
+                : "Heads towards the goal");
+        if (landmarkLayer != null) {
+            if (altChosen()) {
+                landmarkLayer.show(alt.landmarks().nodes());
+            } else {
+                landmarkLayer.clear();
+            }
+        }
+    }
+
+    private void rightAlgorithmChanged() {
+        describeRightSide();
+        if (graph != null && start >= 0 && goal >= 0) {
+            dijkstra = run(new Dijkstra());
+            second = run(rightFinder());
+            leftLayer.setSearch(dijkstra.recorder(), dijkstra.route());
+            rightLayer.setSearch(second.recorder(), second.route());
+            forBoth(PlaybackController::play);
+        } else {
+            rightCounter.setText(rightName());
+        }
+        refresh();
+    }
+
     private Side run(PathFinder finder){
         SearchRecorder recorder = new SearchRecorder();
         Route route = finder.find(graph, overlay, start, goal, recorder);
@@ -147,29 +234,29 @@ public final class VisualiserView extends BorderPane{
         return new Side(recorder,new PlaybackController(recorder.events().size()), route,best/1e6);
     }
     private void forBoth(Consumer<PlaybackController> action){
-        if (dijkstra != null && aStar != null) {
+        if (dijkstra != null && second != null) {
             action.accept(dijkstra.player());
-            action.accept(aStar.player());
+            action.accept(second.player());
         }
     }
     private void tick(){
-        if (dijkstra == null || aStar == null
-                || (!dijkstra.player().isPlaying() && !aStar.player().isPlaying())) {
+        if (dijkstra == null || second == null
+                || (!dijkstra.player().isPlaying() && !second.player().isPlaying())) {
             return;
         }
         int perTick=(int) Math.round(speed.getValue());
         dijkstra.player().setEventsPerTick(perTick);
-        aStar.player().setEventsPerTick(perTick);
+        second.player().setEventsPerTick(perTick);
         dijkstra.player().tick();
-        aStar.player().tick();
+        second.player().tick();
         refresh();
     }
     private void refresh(){
-        if (dijkstra != null && aStar != null) {
+        if (dijkstra != null && second != null) {
             leftLayer.setPosition(dijkstra.player().position());
-            rightLayer.setPosition(aStar.player().position());
+            rightLayer.setPosition(second.player().position());
             leftCounter.setText(counter("Dijkstra", dijkstra));
-            rightCounter.setText(counter("A*", aStar));
+            rightCounter.setText(counter(rightName(), second));
         }
         left.redraw();
         right.redraw();

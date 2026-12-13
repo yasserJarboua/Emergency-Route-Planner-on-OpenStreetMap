@@ -44,7 +44,7 @@ class AcceptanceScenariosTest{
     void scenario1DownloadSaveAndReopenRoadsAndHospitalsOffline() throws Exception {
         Path file = Files.createTempDirectory("erp-acceptance").resolve("erp.db");
         AreaDownloadService.LoadedArea downloaded;
-        try (FakeServer server = new FakeServer(); Database database = new Database(file)) {
+        try (FakeServer server = new FakeServer(); Database database = Database.open(file)) {
             server.respondWith(200, Files.readString(Path.of("data", "district.osm")));
             RateLimitedHttpClient http = new RateLimitedHttpClient("ERP-Test/1.0",
                     new DiskCache(Files.createTempDirectory("erp-cache")), Duration.ZERO);
@@ -60,7 +60,7 @@ class AcceptanceScenariosTest{
             assertTrue(downloaded.hospitals().stream().allMatch(h -> h.nodeId() >= 0
                     && h.nodeId() < downloaded.graph().nodeCount()));
         }
-        try (Database database = new Database(file)) {
+        try (Database database = Database.open(file)) {
             AreaDownloadService offline = new AreaDownloadService(
                     new OverpassClient(NO_HTTP, URI.create("http://127.0.0.1/unused")),
                     new JdbcAreaDao(database), new JdbcPoiDao(database));

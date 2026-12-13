@@ -30,6 +30,24 @@ class AStarVisitsFewerNodesTest{
         System.out.println("[visited nodes on 200 trips] Dijkstra " + byDijkstra + ", A* "+byAStar);
         assertTrue(byAStar < byDijkstra, "A* visited " + byAStar + " nodes, Dijkstra "+byDijkstra);
     }
+    @Test
+    void altVisitsFewerNodesThanAStarOnTheDistrict() throws IOException {
+        RoadGraph g = district();
+        AStar aStar = new AStar();
+        Alt alt = Alt.forGraph(g);
+        Random random = new Random(EquivalenceOn200PairsTest.SEED);
+        long byAStar = 0;
+        long byAlt = 0;
+        for (int i = 0; i < EquivalenceOn200PairsTest.PAIRS; i++) {
+            int from = random.nextInt(g.nodeCount());
+            int to = random.nextInt(g.nodeCount());
+            byAStar += aStar.find(g, GraphOverlay.EMPTY, from, to, SearchObserver.NONE).visitedNodes();
+            byAlt += alt.find(g, GraphOverlay.EMPTY, from, to, SearchObserver.NONE).visitedNodes();
+        }
+        System.out.println("[visited nodes on 200 trips] A* " + byAStar + ", ALT " + byAlt);
+        assertTrue(byAlt < byAStar, "ALT visited " + byAlt + " nodes, A* " + byAStar);
+    }
+
     private static RoadGraph district() throws IOException {
         try (InputStream input = Files.newInputStream(Path.of("data", "district.osm"))){
             return GraphBuilder.build(OsmParser.parse(input));

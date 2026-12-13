@@ -3,16 +3,19 @@ package com.erp.ui.map;
 import com.erp.api.AreaDownloadService;
 import com.erp.core.Area;
 import com.erp.ui.Background;
+import com.erp.ui.Cards;
 import java.io.File;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.function.Consumer;
-import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
+import javafx.scene.input.MouseButton;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
@@ -35,28 +38,41 @@ public final class AreaChooserScreen extends VBox {
 
     public AreaChooserScreen(AreaDownloadService service, MapView map,
                              Consumer<AreaDownloadService.LoadedArea> onLoaded, Consumer<String> onError) {
-        super(8);
         this.service = service;
         this.map = map;
         this.onLoaded = onLoaded;
         this.onError = onError;
-        setPadding(new Insets(10));
+        getStyleClass().add("card");
 
         name.setPromptText("Name, for example Maarif");
+        Cards.primary(download);
         download.setOnAction(e -> downloadVisibleArea());
         Button importFile = new Button("Import an OSM file (sample district)...");
         importFile.setOnAction(e -> importFile());
         Button load = new Button("Load selected");
         load.setOnAction(e -> loadSelected());
         Button delete = new Button("Delete selected");
+        delete.getStyleClass().add("danger");
         delete.setOnAction(e -> deleteSelected());
-        savedList.setPrefHeight(180);
-        status.setWrapText(true);
+        HBox.setHgrow(load, Priority.ALWAYS);
+        HBox.setHgrow(delete, Priority.ALWAYS);
+        savedList.setPrefHeight(140);
+        savedList.setPlaceholder(Cards.placeholder("No stored area yet."));
+        savedList.setOnMouseClicked(e -> {
+            if (e.getButton() == MouseButton.PRIMARY && e.getClickCount() == 2) {
+                loadSelected();
+            }
+        });
+        Cards.status(status);
 
         getChildren().addAll(
-                new Label("1. Move the map to a district, zoom until it fills the map."),
+                Cards.title("Area"),
+                Cards.caption("Move the map to a district and zoom until it fills the map, then download it. "
+                        + "Or import the sample district from the data folder."),
                 name, download, importFile,
-                new Label("Stored areas (work offline):"), savedList, load, delete, status);
+                Cards.title("Stored areas"),
+                Cards.caption("They work offline. Double-click one to open it."),
+                savedList, new HBox(8, load, delete), status);
         refreshList();
     }
 
@@ -65,7 +81,7 @@ public final class AreaChooserScreen extends VBox {
     }
 
     public void load(Area area) {
-        status.setText("Loading " + area.name() + "...");
+        info("Loading " + area.name() + "...");
         setDisable(true);
         Background.run(() -> service.load(area), this::loaded, this::failed);
     }
@@ -81,7 +97,7 @@ public final class AreaChooserScreen extends VBox {
             return;
         }
         String areaName = name.getText() == null || name.getText().isBlank() ? "Area" : name.getText().trim();
-        status.setText("Downloading " + areaName + " from Overpass. This can take a minute...");
+        info("Downloading " + areaName + " from Overpass. This can take a minute...");
         download.setDisable(true);
         setDisable(true);
         Background.run(() -> service.download(areaName, south, west, north, east), this::loaded, this::failed);
@@ -100,7 +116,7 @@ public final class AreaChooserScreen extends VBox {
         }
         String areaName = name.getText() == null || name.getText().isBlank()
                 ? file.getName().replace(".osm", "") : name.getText().trim();
-        status.setText("Importing " + file.getName() + "...");
+        info("Importing " + file.getName() + "...");
         setDisable(true);
         Background.run(() -> service.importFile(areaName, file.toPath()), this::loaded, this::failed);
     }
@@ -122,7 +138,7 @@ public final class AreaChooserScreen extends VBox {
                 return selected;
             }, deleted -> {
                 refreshList();
-                status.setText("Deleted " + deleted.name() + ".");
+                info("Deleted " + deleted.name() + ".");
                 setDisable(false);
             }, this::failed);
         }
@@ -131,7 +147,7 @@ public final class AreaChooserScreen extends VBox {
     private void loaded(AreaDownloadService.LoadedArea area) {
         setDisable(false);
         download.setDisable(false);
-        status.setText(area.area().name() + ": " + area.graph().nodeCount() + " nodes, "
+        info(area.area().name() + ": " + area.graph().nodeCount() + " nodes, "
                 + area.graph().edgeCount() + " road segments, " + area.hospitals().size() + " hospitals, "
                 + area.stations().size() + " ambulance stations. Downloaded "
                 + DATE.format(area.area().downloadedAt()) + ".");
@@ -139,9 +155,17 @@ public final class AreaChooserScreen extends VBox {
         onLoaded.accept(area);
     }
 
+    private void info(String message) {
+        status.getStyleClass().remove("status-error");
+        status.setText(message);
+    }
+
     private void failed(String message) {
         setDisable(false);
         download.setDisable(false);
+        if (!status.getStyleClass().contains("status-error")) {
+            status.getStyleClass().add("status-error");
+        }
         status.setText(message);
         onError.accept(message);
     }

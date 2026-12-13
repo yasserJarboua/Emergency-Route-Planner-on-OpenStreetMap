@@ -49,7 +49,7 @@ class AppStartupTest {
             public byte[] get(URI uri) { return png; }
             public byte[] postForm(URI uri, String body) { throw new AssertionError("Startup must reload SQLite"); }
         };
-        try (Database database = new Database(directory.resolve("erp.db"))) {
+        try (Database database = Database.open(directory.resolve("erp.db"))) {
             AreaDownloadService service = new AreaDownloadService(
                     new OverpassClient(offline, URI.create("http://127.0.0.1/unused")),
                     new JdbcAreaDao(database), new JdbcPoiDao(database));

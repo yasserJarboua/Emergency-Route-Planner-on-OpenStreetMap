@@ -16,6 +16,8 @@ Changes to `core` and `testsupport` should be reviewed with the team.
 
 ## Area and POI storage
 
+`Database` is a Singleton for the on-disk SQLite file: `Database.open(file)` returns the one open instance (the same object for the same file, and an error for a different file while it is open), `Database.instance()` returns it from anywhere, and `close()` releases it so the file can be opened again. `Database.inMemory()` creates separate throwaway databases for unit tests.
+
 `AreaDao` saves area metadata and its graph, lists saved areas, reloads graphs and deletes areas with cascades.
 
 `PoiDao` stores stations and hospitals with `saveForArea` and reads them back with `findStations` and `findHospitals`. District-name persistence is supplied by `JdbcPoiDao`; an implementation without this capability rejects nonempty place writes explicitly.
