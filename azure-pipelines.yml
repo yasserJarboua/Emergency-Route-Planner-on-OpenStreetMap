@@ -56,7 +56,7 @@ stages:
               path: $(MAVEN_CACHE_FOLDER)
 
           - task: Maven@4
-            displayName: mvn verify
+            displayName: mvn verify (tests and the JaCoCo coverage gate)
             inputs:
               mavenPomFile: pom.xml
               goals: verify
@@ -104,11 +104,11 @@ stages:
               artifact: visual-diff-$(System.JobAttempt)
 
   - stage: Quality
-    displayName: Quality (routing regression and A* budget)
+    displayName: Quality (static analysis, routing regression and A* budget)
     dependsOn: Test
     jobs:
       - job: quality
-        displayName: Routing regression and performance budget
+        displayName: Static analysis, routing regression and performance budget
         steps:
           - task: Cache@2
             displayName: Cache Maven repository
@@ -117,6 +117,23 @@ stages:
               restoreKeys: |
                 maven | "$(Agent.OS)"
               path: $(MAVEN_CACHE_FOLDER)
+
+          - task: Maven@4
+            displayName: PMD gate (complexity, size, coupling and bug patterns)
+            inputs:
+              mavenPomFile: pom.xml
+              goals: compile pmd:check
+              options: $(MAVEN_OPTIONS)
+              javaHomeOption: JDKVersion
+              jdkVersionOption: '1.17'
+              publishJUnitResults: false
+
+          - task: PublishPipelineArtifact@1
+            displayName: Publish the PMD report
+            condition: succeededOrFailed()
+            inputs:
+              targetPath: target/pmd.xml
+              artifact: pmd-report-$(System.JobAttempt)
 
           - task: Maven@4
             displayName: Replay reference trips and check the A* budget

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="Emergency Route Planner"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+
+  <description>
+    Quality gate of the Quality stage. The design rules hold the size, complexity and coupling
+    limits listed in docs/metrics.md; the error-prone and best-practice categories catch bug
+    patterns. Each excluded rule is explained in docs/metrics.md.
+  </description>
+
+  <rule ref="category/java/design.xml/CyclomaticComplexity">
+    <properties>
+      <property name="methodReportLevel" value="16"/>
+      <property name="classReportLevel" value="47"/>
+    </properties>
+  </rule>
+  <rule ref="category/java/design.xml/NcssCount">
+    <properties>
+      <property name="methodReportLevel" value="60"/>
+      <property name="classReportLevel" value="400"/>
+    </properties>
+  </rule>
+  <rule ref="category/java/design.xml/GodClass"/>
+  <rule ref="category/java/design.xml/CouplingBetweenObjects">
+    <properties>
+      <property name="threshold" value="25"/>
+    </properties>
+  </rule>
+  <rule ref="category/java/design.xml/ExcessiveParameterList"/>
+
+  <rule ref="category/java/errorprone.xml">
+    <exclude name="AvoidFieldNameMatchingMethodName"/>
+    <exclude name="AvoidLiteralsInIfCondition"/>
+    <exclude name="AvoidDuplicateLiterals"/>
+    <exclude name="NullAssignment"/>
+    <exclude name="CompareObjectsWithEquals"/>
+    <exclude name="AssignmentInOperand"/>
+    <exclude name="MissingSerialVersionUID"/>
+    <exclude name="DoNotThrowExceptionInFinally"/>
+  </rule>
+
+  <rule ref="category/java/bestpractices.xml">
+    <exclude name="LiteralsFirstInComparisons"/>
+    <exclude name="LooseCoupling"/>
+    <exclude name="GuardLogStatement"/>
+    <exclude name="UseVarargs"/>
+    <exclude name="MissingOverride"/>
+    <exclude name="ArrayIsStoredDirectly"/>
+    <exclude name="AvoidReassigningParameters"/>
+    <exclude name="AvoidReassigningLoopVariables"/>
+    <exclude name="ForLoopCanBeForeach"/>
+  </rule>
+</ruleset>
