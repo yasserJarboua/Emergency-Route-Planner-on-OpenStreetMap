@@ -41,7 +41,9 @@ public final class JdbcAreaDao implements AreaDao {
                 ps.setString(6, area.downloadedAt().toString());
                 ps.executeUpdate();
                 try (ResultSet keys = ps.getGeneratedKeys()) {
-                    keys.next();
+                    if (!keys.next()) {
+                        throw new SQLException("No id was generated for the area");
+                    }
                     areaId = keys.getLong(1);
                 }
             }

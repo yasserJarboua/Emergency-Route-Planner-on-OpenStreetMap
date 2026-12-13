@@ -31,10 +31,15 @@ public final class WebMercator {
     }
 
     public static int tileX(double lon, int zoom) {
-        return (int) Math.floor(x(lon, zoom) / TILE_SIZE);
+        return insideGrid(Math.floor(x(lon, zoom) / TILE_SIZE), zoom);
     }
 
     public static int tileY(double lat, int zoom) {
-        return (int) Math.floor(y(lat, zoom) / TILE_SIZE);
+        return insideGrid(Math.floor(y(lat, zoom) / TILE_SIZE), zoom);
+    }
+
+    private static int insideGrid(double tile, int zoom) {
+        int last = (1 << zoom) - 1;
+        return (int) Math.max(0, Math.min(last, tile));
     }
 }

@@ -4,6 +4,8 @@ import com.erp.core.Hospital;
 import com.erp.core.Incident;
 import com.erp.core.IncidentDao;
 import com.erp.core.PoiDao;
+import com.erp.core.Scenario;
+import com.erp.core.ScenarioDao;
 import com.erp.core.Station;
 
 import java.time.Instant;
@@ -68,6 +70,29 @@ public final class InMemoryDaos {
 
         public List<Dispatch> dispatches() {
             return List.copyOf(dispatches);
+        }
+    }
+
+    public static final class Scenarios implements ScenarioDao {
+        private final Map<Long, Scenario> scenarios = new java.util.LinkedHashMap<>();
+        private long lastId = 0;
+
+        @Override
+        public long save(Scenario scenario) {
+            long id = ++lastId;
+            scenarios.put(id, new Scenario(id, scenario.areaId(), scenario.name(), scenario.closedEdgeIds(),
+                    scenario.speedFactors()));
+            return id;
+        }
+
+        @Override
+        public List<Scenario> findByArea(long areaId) {
+            return scenarios.values().stream().filter(s -> s.areaId() == areaId).toList();
+        }
+
+        @Override
+        public void delete(long scenarioId) {
+            scenarios.remove(scenarioId);
         }
     }
 }

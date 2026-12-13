@@ -3,6 +3,7 @@ package com.erp.ui;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
@@ -54,5 +55,16 @@ public final class Cards {
     public static Button primary(Button button) {
         button.getStyleClass().add("primary");
         return button;
+    }
+
+    public static ScrollPane sidebar(VBox content, double width, boolean fillHeight) {
+        ScrollPane side = new ScrollPane(content);
+        side.getStyleClass().add("sidebar");
+        side.setFitToWidth(true);
+        side.setFitToHeight(fillHeight);
+        side.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        side.setPrefWidth(width);
+        side.setMinWidth(width);
+        return side;
     }
 }

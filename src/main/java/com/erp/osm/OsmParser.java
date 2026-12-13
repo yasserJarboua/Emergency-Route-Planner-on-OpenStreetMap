@@ -17,16 +17,7 @@ public final class OsmParser {
     private OsmParser() {}
 
     public static OsmData parse(InputStream in) throws IOException {
-        Map<Long, double[]> nodes = new HashMap<>();
-        List<OsmData.Way> ways = new ArrayList<>();
-        Map<Long, OsmData.Point> points = new LinkedHashMap<>();
-
-        long id = 0;
-        double lat = 0;
-        double lon = 0;
-        Map<String, String> tags = null;
-        List<Long> refs = null;
-
+        Elements elements = new Elements();
         try {
             XMLInputFactory factory = XMLInputFactory.newInstance();
             factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
@@ -35,56 +26,75 @@ public final class OsmParser {
             while (xml.hasNext()) {
                 int event = xml.next();
                 if (event == XMLStreamConstants.START_ELEMENT) {
-                    switch (xml.getLocalName()) {
-                        case "node" -> {
-                            id = Long.parseLong(xml.getAttributeValue(null, "id"));
-                            lat = Double.parseDouble(xml.getAttributeValue(null, "lat"));
-                            lon = Double.parseDouble(xml.getAttributeValue(null, "lon"));
-                            nodes.put(id, new double[] {lat, lon});
-                            tags = new HashMap<>();
-                        }
-                        case "way" -> {
-                            id = Long.parseLong(xml.getAttributeValue(null, "id"));
-                            tags = new HashMap<>();
-                            refs = new ArrayList<>();
-                        }
-                        case "nd" -> {
-                            if (refs != null) {
-                                refs.add(Long.parseLong(xml.getAttributeValue(null, "ref")));
-                            }
-                        }
-                        case "tag" -> {
-                            if (tags != null) {
-                                tags.put(xml.getAttributeValue(null, "k"), xml.getAttributeValue(null, "v"));
-                            }
-                        }
-                        default -> { }
-                    }
+                    elements.start(xml);
                 } else if (event == XMLStreamConstants.END_ELEMENT) {
-                    switch (xml.getLocalName()) {
-                        case "node" -> {
-                            if (tags != null && !tags.isEmpty()) {
-                                points.put(id, new OsmData.Point(id, lat, lon, tags));
-                            } else {
-                                points.remove(id);
-                            }
-                            tags = null;
-                        }
-                        case "way" -> {
-                            if (refs != null) {
-                                ways.add(new OsmData.Way(id, refs, tags));
-                            }
-                            tags = null;
-                            refs = null;
-                        }
-                        default -> { }
-                    }
+                    elements.end(xml.getLocalName());
                 }
             }
             xml.close();
         } catch (XMLStreamException | NumberFormatException | NullPointerException e) {
             throw new IOException("This is not a valid OSM XML file: " + e.getMessage(), e);
         }
-        return new OsmData(nodes, ways, new ArrayList<>(points.values()));
+        return elements.data();
+    }
+
+    private static final class Elements {
+        private final Map<Long, double[]> nodes = new HashMap<>();
+        private final List<OsmData.Way> ways = new ArrayList<>();
+        private final Map<Long, OsmData.Point> points = new LinkedHashMap<>();
+        private long id;
+        private double lat;
+        private double lon;
+        private Map<String, String> tags;
+        private List<Long> refs;
+
+        void start(XMLStreamReader xml) {
+            switch (xml.getLocalName()) {
+                case "node" -> {
+                    id = Long.parseLong(xml.getAttributeValue(null, "id"));
+                    lat = Double.parseDouble(xml.getAttributeValue(null, "lat"));
+                    lon = Double.parseDouble(xml.getAttributeValue(null, "lon"));
+                    nodes.put(id, new double[] {lat, lon});
+                    tags = new HashMap<>();
+                }
+                case "way" -> {
+                    id = Long.parseLong(xml.getAttributeValue(null, "id"));
+                    tags = new HashMap<>();
+                    refs = new ArrayList<>();
+                }
+                case "nd" -> {
+                    if (refs != null) {
+                        refs.add(Long.parseLong(xml.getAttributeValue(null, "ref")));
+                    }
+                }
+                case "tag" -> {
+                    if (tags != null) {
+                        tags.put(xml.getAttributeValue(null, "k"), xml.getAttributeValue(null, "v"));
+                    }
+                }
+                default -> { }
+            }
+        }
+
+        void end(String element) {
+            if ("node".equals(element)) {
+                if (tags != null && !tags.isEmpty()) {
+                    points.put(id, new OsmData.Point(id, lat, lon, tags));
+                } else {
+                    points.remove(id);
+                }
+                tags = null;
+            } else if ("way".equals(element)) {
+                if (refs != null) {
+                    ways.add(new OsmData.Way(id, refs, tags));
+                }
+                tags = null;
+                refs = null;
+            }
+        }
+
+        OsmData data() {
+            return new OsmData(nodes, ways, new ArrayList<>(points.values()));
+        }
     }
 }

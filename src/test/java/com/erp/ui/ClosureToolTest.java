@@ -8,6 +8,8 @@ import com.erp.core.RoadGraph;
 import com.erp.core.Route;
 import com.erp.core.SearchObserver;
 import com.erp.overlay.ScenarioOverlay;
+import com.erp.overlay.SlowDown;
+import com.erp.overlay.ToggleStreet;
 import com.erp.testsupport.TestGraphs;
 import com.erp.ui.live.ClosureTool;
 import com.erp.ui.live.RushHourTool;
@@ -28,11 +30,12 @@ class ClosureToolTest{
         ScenarioOverlay overlay=new ScenarioOverlay();
         double lat=(g.lat(0)+g.lat(1))/2;
         double lon=(g.lon(0)+g.lon(1))/2;
-        Edge closed = ClosureTool.toggle(g, overlay, lat, lon);
+        Edge closed = ClosureTool.nearestEdge(g, lat, lon);
+        new ToggleStreet(overlay, g, closed).apply();
         assertTrue(overlay.isClosed(closed));
         assertTrue(overlay.isClosed(ScenarioOverlay.reverseOf(g,closed)));
         assertEquals(2, overlay.toScenario(1, "x").closedEdgeIds().size());
-        ClosureTool.toggle(g, overlay, lat, lon);
+        new ToggleStreet(overlay, g, ClosureTool.nearestEdge(g, lat, lon)).apply();
         assertTrue(overlay.isEmpty());
     }
     @Test
@@ -44,7 +47,7 @@ class ClosureToolTest{
         Edge onRoute=before.edges().get(1);
         double lat=(g.lat(onRoute.from()) + g.lat(onRoute.to()))/2;
         double lon=(g.lon(onRoute.from()) + g.lon(onRoute.to()))/2;
-        ClosureTool.toggle(g, overlay, lat, lon);
+        new ToggleStreet(overlay, g, ClosureTool.nearestEdge(g, lat, lon)).apply();
         Route after=dijkstra.find(g, overlay,0, 2, SearchObserver.NONE);
         assertFalse(after.edges().contains(onRoute));
         assertEquals(20.0, before.totalSeconds(),1e-9);
@@ -54,8 +57,9 @@ class ClosureToolTest{
     void rushHourSlowsOnlyTheStreetsInsideTheCircle() {
         RoadGraph g=TestGraphs.smallGrid();
         ScenarioOverlay overlay=new ScenarioOverlay();
-        assertEquals(0,RushHourTool.apply(g, overlay, g.lat(0), g.lon(0), 60, 0.5));
-        assertEquals(4,RushHourTool.apply(g, overlay, g.lat(0), g.lon(0), 110, 0.5));
+        assertEquals(0,RushHourTool.edgesAround(g, g.lat(0), g.lon(0), 60).size());
+        new SlowDown(overlay, RushHourTool.edgesAround(g, g.lat(0), g.lon(0), 110), 0.5).apply();
+        assertEquals(4,overlay.toScenario(1, "x").speedFactors().size());
         Edge inside=g.outgoing(0).get(0);
         Edge outside=g.outgoing(8).get(0);
         assertEquals(20.0, overlay.cost(inside),1e-9);

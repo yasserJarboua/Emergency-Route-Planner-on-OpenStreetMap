@@ -3,6 +3,8 @@ package com.erp.geo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class WebMercatorTest {
 
@@ -41,5 +43,22 @@ class WebMercatorTest {
             assertEquals(-7.5898, WebMercator.lon(x, zoom), 1e-9);
             assertEquals(33.5731, WebMercator.lat(y, zoom), 1e-9);
         }
+    }
+
+    @ParameterizedTest(name = "latitude {0}")
+    @ValueSource(doubles = {85.05112878, 85.1, 89.9, 90})
+    void latitudesAtOrBeyondTheLimitAreDrawnOnTheTopOrBottomEdge(double lat) {
+        assertEquals(0, WebMercator.y(lat, 3), 1e-3);
+        assertEquals(WebMercator.worldSize(3), WebMercator.y(-lat, 3), 1e-3);
+    }
+
+    @ParameterizedTest(name = "zoom {0}")
+    @ValueSource(ints = {0, 1, 10, 19})
+    void tilesAtTheEdgesOfTheWorldStayInsideTheGrid(int zoom) {
+        int last = (1 << zoom) - 1;
+        assertEquals(0, WebMercator.tileX(-180, zoom));
+        assertEquals(last, WebMercator.tileX(180, zoom));
+        assertEquals(0, WebMercator.tileY(WebMercator.MAX_LAT, zoom));
+        assertEquals(last, WebMercator.tileY(-WebMercator.MAX_LAT, zoom));
     }
 }

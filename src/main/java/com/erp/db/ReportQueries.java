@@ -1,5 +1,6 @@
 package com.erp.db;
 
+import com.erp.core.ResponseReports;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -7,10 +8,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-public final class ReportQueries {
-    public record DistrictAverage(String district, int dispatches, double averageSeconds) {}
-
-    public record HourAverage(int hour, int dispatches, double averageSeconds) {}
+public final class ReportQueries implements ResponseReports {
 
     private final Connection connection;
 
@@ -18,6 +16,7 @@ public final class ReportQueries {
         this.connection = database.connection();
     }
 
+    @Override
     public List<DistrictAverage> averageResponseByDistrict(long areaId) {
         String sql = """
                 SELECT i.district, COUNT(*), AVG(d.seconds_to_patient) AS average
@@ -40,6 +39,7 @@ public final class ReportQueries {
         return List.copyOf(rows);
     }
 
+    @Override
     public List<HourAverage> averageResponseByHour(long areaId) {
         String sql = """
                 SELECT CAST(strftime('%H', i.reported_at) AS INTEGER) AS hour,

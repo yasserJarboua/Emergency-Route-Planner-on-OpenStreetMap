@@ -20,97 +20,109 @@ public final class BidirectionalDijkstra implements PathFinder {
         if (from == to) {
             return new Route(List.of(), 0, 1);
         }
-        int n = g.nodeCount();
-        double[] distF = new double[n];
-        double[] distB = new double[n];
-        Arrays.fill(distF, Double.POSITIVE_INFINITY);
-        Arrays.fill(distB, Double.POSITIVE_INFINITY);
-        Edge[] parentF = new Edge[n];
-        Edge[] parentB = new Edge[n];
-        boolean[] doneF = new boolean[n];
-        boolean[] doneB = new boolean[n];
-        PriorityQueue<double[]> queueF = new PriorityQueue<>(Comparator.comparingDouble(a -> a[0]));
-        PriorityQueue<double[]> queueB = new PriorityQueue<>(Comparator.comparingDouble(a -> a[0]));
-
-        distF[from] = 0;
-        distB[to] = 0;
-        queueF.add(new double[] {0, from});
-        queueB.add(new double[] {0, to});
-
-        double best = Double.POSITIVE_INFINITY;
-        int meet = -1;
+        Frontier forward = new Frontier(g, o, from, true);
+        Frontier backward = new Frontier(g, o, to, false);
+        Meeting meeting = new Meeting();
         int visited = 0;
 
-        while (!queueF.isEmpty() && !queueB.isEmpty()) {
-            if (queueF.peek()[0] + queueB.peek()[0] >= best) {
-                break;
-            }
-            boolean forward = queueF.peek()[0] <= queueB.peek()[0];
-            if (forward) {
-                int u = (int) queueF.poll()[1];
-                if (doneF[u]) {
-                    continue;
-                }
-                doneF[u] = true;
+        while (!forward.isEmpty() && !backward.isEmpty()
+                && forward.nextDistance() + backward.nextDistance() < meeting.length) {
+            boolean forwardTurn = forward.nextDistance() <= backward.nextDistance();
+            Frontier side = forwardTurn ? forward : backward;
+            Frontier other = forwardTurn ? backward : forward;
+            if (side.settleNext(other, meeting, obs)) {
                 visited++;
-                obs.nodeVisited(u, distF[u]);
-                for (Edge e : g.outgoing(u)) {
-                    double w = o.cost(e);
-                    if (w == Double.POSITIVE_INFINITY) {
-                        continue;
-                    }
-                    int v = e.to();
-                    if (distF[u] + w < distF[v]) {
-                        distF[v] = distF[u] + w;
-                        parentF[v] = e;
-                        queueF.add(new double[] {distF[v], v});
-                        obs.edgeRelaxed(e);
-                    }
-                    if (distF[v] + distB[v] < best) {
-                        best = distF[v] + distB[v];
-                        meet = v;
-                    }
-                }
-            } else {
-                int u = (int) queueB.poll()[1];
-                if (doneB[u]) {
-                    continue;
-                }
-                doneB[u] = true;
-                visited++;
-                obs.nodeVisited(u, distB[u]);
-                for (Edge e : g.incoming(u)) {
-                    double w = o.cost(e);
-                    if (w == Double.POSITIVE_INFINITY) {
-                        continue;
-                    }
-                    int v = e.from();
-                    if (distB[u] + w < distB[v]) {
-                        distB[v] = distB[u] + w;
-                        parentB[v] = e;
-                        queueB.add(new double[] {distB[v], v});
-                        obs.edgeRelaxed(e);
-                    }
-                    if (distF[v] + distB[v] < best) {
-                        best = distF[v] + distB[v];
-                        meet = v;
-                    }
-                }
+                obs.frontierChanged(forward.size() + backward.size());
             }
-            obs.frontierChanged(queueF.size() + queueB.size());
         }
 
-        if (meet < 0) {
+        if (meeting.node < 0) {
             return Route.notFound(visited);
         }
-        List<Edge> edges = new ArrayList<>();
-        for (int v = meet; v != from; v = parentF[v].from()) {
-            edges.add(parentF[v]);
-        }
+        List<Edge> edges = forward.pathFrom(meeting.node);
         Collections.reverse(edges);
-        for (int v = meet; v != to; v = parentB[v].to()) {
-            edges.add(parentB[v]);
-        }
+        edges.addAll(backward.pathFrom(meeting.node));
         return new Route(edges, Dijkstra.totalSeconds(edges, o), visited);
+    }
+
+    private static final class Meeting {
+        private double length = Double.POSITIVE_INFINITY;
+        private int node = -1;
+
+        void offer(int candidate, double candidateLength) {
+            if (candidateLength < length) {
+                length = candidateLength;
+                node = candidate;
+            }
+        }
+    }
+
+    private static final class Frontier {
+        private final RoadGraph graph;
+        private final GraphOverlay overlay;
+        private final int source;
+        private final boolean forward;
+        private final double[] dist;
+        private final Edge[] parent;
+        private final boolean[] done;
+        private final PriorityQueue<double[]> queue = new PriorityQueue<>(Comparator.comparingDouble(a -> a[0]));
+
+        Frontier(RoadGraph graph, GraphOverlay overlay, int source, boolean forward) {
+            this.graph = graph;
+            this.overlay = overlay;
+            this.source = source;
+            this.forward = forward;
+            int n = graph.nodeCount();
+            dist = new double[n];
+            parent = new Edge[n];
+            done = new boolean[n];
+            Arrays.fill(dist, Double.POSITIVE_INFINITY);
+            dist[source] = 0;
+            queue.add(new double[] {0, source});
+        }
+
+        boolean isEmpty() {
+            return queue.isEmpty();
+        }
+
+        double nextDistance() {
+            return queue.peek()[0];
+        }
+
+        int size() {
+            return queue.size();
+        }
+
+        boolean settleNext(Frontier other, Meeting meeting, SearchObserver obs) {
+            int u = (int) queue.poll()[1];
+            if (done[u]) {
+                return false;
+            }
+            done[u] = true;
+            obs.nodeVisited(u, dist[u]);
+            for (Edge e : forward ? graph.outgoing(u) : graph.incoming(u)) {
+                double w = overlay.cost(e);
+                if (w == Double.POSITIVE_INFINITY) {
+                    continue;
+                }
+                int v = forward ? e.to() : e.from();
+                if (dist[u] + w < dist[v]) {
+                    dist[v] = dist[u] + w;
+                    parent[v] = e;
+                    queue.add(new double[] {dist[v], v});
+                    obs.edgeRelaxed(e);
+                }
+                meeting.offer(v, dist[v] + other.dist[v]);
+            }
+            return true;
+        }
+
+        List<Edge> pathFrom(int node) {
+            List<Edge> edges = new ArrayList<>();
+            for (int v = node; v != source; v = forward ? parent[v].from() : parent[v].to()) {
+                edges.add(parent[v]);
+            }
+            return edges;
+        }
     }
 }

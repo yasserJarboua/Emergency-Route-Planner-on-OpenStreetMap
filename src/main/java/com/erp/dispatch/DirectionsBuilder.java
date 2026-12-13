@@ -75,11 +75,12 @@ public final class DirectionsBuilder {
     }
 
     static String formatDistance(double meters) {
-        if (meters >= 1000.0) {
+        long tens = Math.round(meters / 10.0) * 10;
+        if (tens >= 1000) {
             return String.format(Locale.ROOT, "%.1f km", meters / 1000.0);
         }
         if (meters >= 10.0) {
-            return Math.round(meters / 10.0) * 10 + " m";
+            return tens + " m";
         }
         return Math.round(meters) + " m";
     }

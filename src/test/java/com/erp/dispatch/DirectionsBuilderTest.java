@@ -5,6 +5,8 @@ import com.erp.core.RoadGraph;
 import com.erp.core.Route;
 import com.erp.testsupport.TestGraphs;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -106,5 +108,44 @@ class DirectionsBuilderTest {
 
     private static List<String> texts(List<DirectionsBuilder.Instruction> steps) {
         return steps.stream().map(DirectionsBuilder.Instruction::text).toList();
+    }
+
+    @ParameterizedTest(name = "from {0} to {1} degrees: {2}")
+    @CsvSource({
+            "0, 0, Continue",
+            "0, 19.9, Continue",
+            "0, 20, Bear right",
+            "0, 44.9, Bear right",
+            "0, 45, Turn right",
+            "0, 149.9, Turn right",
+            "0, 150, Make a U-turn",
+            "20, 0.1, Continue",
+            "20, 0, Bear left",
+            "45, 0, Turn left",
+            "150, 0, Make a U-turn",
+            "350, 9.9, Continue",
+            "350, 10, Bear right"
+    })
+    void turnsChangeNameExactlyAtTwentyFortyFiveAndOneHundredFiftyDegrees(double from, double to, String expected) {
+        assertEquals(expected, DirectionsBuilder.manoeuvre(from, to));
+    }
+
+    @ParameterizedTest(name = "{0} m is written \"{1}\"")
+    @CsvSource({
+            "0, 0 m",
+            "9.4, 9 m",
+            "9.99, 10 m",
+            "10, 10 m",
+            "14.9, 10 m",
+            "15, 20 m",
+            "994, 990 m",
+            "995, 1.0 km",
+            "999.9, 1.0 km",
+            "1000, 1.0 km",
+            "1549, 1.5 km",
+            "12345, 12.3 km"
+    })
+    void distancesAreRoundedAndSwitchToKilometresAtOneThousandMetres(double meters, String expected) {
+        assertEquals(expected, DirectionsBuilder.formatDistance(meters));
     }
 }

@@ -1,6 +1,5 @@
 package com.erp.core;
 
-import com.erp.overlay.Scenario;
 import java.util.List;
 
 /** Stores closures and slowdowns (scenario tables). Never touches nodes or edges. */

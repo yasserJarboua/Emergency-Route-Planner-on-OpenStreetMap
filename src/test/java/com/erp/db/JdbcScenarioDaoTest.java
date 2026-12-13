@@ -3,7 +3,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.erp.core.Area;
 import com.erp.core.RoadGraph;
-import com.erp.overlay.Scenario;
+import com.erp.core.Scenario;
 import com.erp.overlay.ScenarioOverlay;
 import com.erp.testsupport.TestGraphs;
 import java.time.Instant;

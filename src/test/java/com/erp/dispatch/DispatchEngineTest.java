@@ -15,9 +15,11 @@ import java.time.Instant;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DispatchEngineTest {
@@ -166,6 +168,30 @@ class DispatchEngineTest {
         assertNull(decision.toHospital());
         // 60 s to the patient + 600 s on scene + 60 s from the patient back to the base.
         assertEquals(START.plusSeconds(720), decision.freeAt());
+    }
+
+    @Test
+    void anAmbulanceThatCannotDriveBackIsBusyUntilItReachesTheHospital() {
+        ScenarioOverlay overlay = new ScenarioOverlay();
+        overlay.close(oneWay.outgoing(3).stream().filter(e -> e.to() == TestGraphs.Patient).findFirst().orElseThrow().id());
+        Hospital acrossTheOneWay = hospitalAt(oneWay, 30, "Across the one-way street", TestGraphs.Ambulance_A);
+        AmbulanceFleet fleet = new AmbulanceFleet(clock, List.of(ambulanceB));
+        DispatchEngine engine = new DispatchEngine(oneWay, overlay, fleet, List.of(acrossTheOneWay), ON_SCENE);
+
+        DispatchDecision decision = engine.dispatch(incidentAt(oneWay, TestGraphs.Patient)).orElseThrow();
+
+        assertEquals(acrossTheOneWay, decision.hospital());
+        assertEquals(10.0, decision.toHospital().totalSeconds());
+        assertEquals(START.plusSeconds(60 + 600 + 10), decision.freeAt());
+    }
+
+    @Test
+    void timeOnSceneCanBeZeroButNotNegative() {
+        AmbulanceFleet fleet = new AmbulanceFleet(clock, List.of(ambulanceB));
+
+        assertDoesNotThrow(() -> new DispatchEngine(oneWay, GraphOverlay.EMPTY, fleet, List.of(), Duration.ZERO));
+        assertThrows(IllegalArgumentException.class,
+                () -> new DispatchEngine(oneWay, GraphOverlay.EMPTY, fleet, List.of(), Duration.ofSeconds(-1)));
     }
 
     private DispatchEngine engine(RoadGraph graph, GraphOverlay overlay, List<Ambulance> ambulances) {

@@ -8,6 +8,8 @@ import com.erp.core.RoadGraph;
 import com.erp.overlay.ScenarioOverlay;
 import com.erp.testsupport.TestGraphs;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class ReachableAreaTest{
     @Test
@@ -49,5 +51,12 @@ class ReachableAreaTest{
     }
     static Edge edge(RoadGraph g,int from,int to){
         return g.outgoing(from).stream().filter(e->e.to()==to).findFirst().orElseThrow();
+    }
+    @ParameterizedTest(name = "limit {0} s: street covered = {1}")
+    @CsvSource({"9.999, false", "10, true", "10.001, true"})
+    void aStreetIsCoveredWhenItsEndIsReachedNoLaterThanTheLimit(double limitSeconds, boolean covered){
+        RoadGraph g=TestGraphs.smallGrid();
+        ReachableArea area=new ReachableArea(g, GraphOverlay.EMPTY, new int[] {0}, limitSeconds);
+        assertEquals(covered, area.isCovered(edge(g, 0, 1)));
     }
 }

@@ -2,6 +2,7 @@ package com.erp.overlay;
 import com.erp.core.Edge;
 import com.erp.core.GraphOverlay;
 import com.erp.core.RoadGraph;
+import com.erp.core.Scenario;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;

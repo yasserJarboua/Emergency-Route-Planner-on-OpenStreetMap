@@ -12,6 +12,7 @@ import com.erp.core.GraphOverlay;
 import com.erp.core.PathFinder;
 import com.erp.core.RoadGraph;
 import com.erp.core.Route;
+import com.erp.core.Scenario;
 import com.erp.core.SearchObserver;
 import com.erp.osm.GraphBuilder;
 import com.erp.osm.OsmParser;

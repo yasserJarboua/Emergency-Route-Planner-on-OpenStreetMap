@@ -94,18 +94,22 @@ public final class VisualiserView extends BorderPane{
             refresh();
         });
         hint.getStyleClass().add("caption");
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
         speed.setPrefWidth(160);
-        HBox controls = new HBox(play, pause, step, reset, Cards.caption("Speed"), speed,
-                Cards.caption("Compare with"), rightChoice, hint, spacer,
+        HBox controls = new HBox(10, play, pause, step, reset, Cards.caption("Speed"), speed,
+                Cards.caption("Compare with"), rightChoice, hint);
+        controls.setAlignment(Pos.CENTER_LEFT);
+        controls.getChildren().stream().filter(node -> node != hint && node instanceof Region)
+                .forEach(node -> ((Region) node).setMinWidth(Region.USE_PREF_SIZE));
+        HBox legend = new HBox(18,
                 legendItem("legend-dot", "#1ea03c", "Start"), legendItem("legend-dot", "#d71e1e", "Goal"),
                 legendItem("legend-line", "linear-gradient(to right, #1a1ae6, #1ae6e6, #1ae61a, #e6e61a, #e61a1a)",
                         "Explored, early to late"),
                 legendItem("legend-dot", "#ffeb00", "Frontier"), legendItem("legend-line", "black", "Route"),
                 legendItem("legend-dot", "#8e24aa", "Landmark"));
-        controls.getStyleClass().add("toolbar-bar");
-        setBottom(controls);
+        legend.setAlignment(Pos.CENTER_LEFT);
+        VBox bottom = new VBox(8, controls, legend);
+        bottom.getStyleClass().add("toolbar-bar");
+        setBottom(bottom);
         Timeline timer = new Timeline(new KeyFrame(Duration.millis(33), e -> tick()));
         timer.setCycleCount(Animation.INDEFINITE);
         timer.play();

@@ -17,6 +17,7 @@ import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TabPane;
@@ -87,6 +88,9 @@ class AppStartupTest {
         robot.interact(() -> status.set(robot.lookup("#tool-status").queryAs(Label.class).getText()));
         assertTrue(status.get().contains("ETA to the patient") || status.get().contains("no longer reach"),
                 status.get());
+
+        robot.interact(() -> robot.lookup("#undo-change").queryAs(Button.class).fire());
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> someLabelContains(robot, "Undone: Closed "));
 
         AtomicReference<String> report = new AtomicReference<>();
         robot.interact(() -> {

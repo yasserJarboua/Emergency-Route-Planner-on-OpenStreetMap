@@ -1,22 +1,9 @@
 package com.erp.ui.live;
 import com.erp.core.Edge;
 import com.erp.core.RoadGraph;
-import com.erp.overlay.ScenarioOverlay;
 
 public final class ClosureTool{
     private ClosureTool(){}
-    public static Edge toggle(RoadGraph g, ScenarioOverlay overlay, double lat, double lon){
-        Edge edge=nearestEdge(g, lat, lon);
-        if (edge==null){
-            return null;
-        }
-        if (overlay.isClosed(edge)){
-            overlay.openStreet(g, edge);
-        } else{
-            overlay.closeStreet(g, edge);
-        }
-        return edge;
-    }
     public static Edge nearestEdge(RoadGraph g, double lat, double lon){
         double scale=Math.cos(Math.toRadians(lat));
         Edge best=null;

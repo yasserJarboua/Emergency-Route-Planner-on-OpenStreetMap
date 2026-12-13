@@ -1,6 +1,6 @@
 package com.erp.db;
+import com.erp.core.Scenario;
 import com.erp.core.ScenarioDao;
-import com.erp.overlay.Scenario;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -28,7 +28,9 @@ public final class JdbcScenarioDao implements ScenarioDao{
                 ps.setString(2, s.name());
                 ps.executeUpdate();
                 try (ResultSet keys = ps.getGeneratedKeys()){
-                    keys.next();
+                    if (!keys.next()) {
+                        throw new SQLException("No id was generated for the scenario");
+                    }
                     id=keys.getLong(1);
                 }
             }
