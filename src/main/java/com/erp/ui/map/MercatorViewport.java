@@ -14,12 +14,43 @@ public final class MercatorViewport implements Viewport {
     private double width = 800;
     private double height = 600;
 
+    // Cached projection of the centre; recomputed only when zoom or centre change.
+    private int cachedZoom = -1;
+    private double cachedLat = Double.NaN;
+    private double cachedLon = Double.NaN;
+    private double worldSize;
+    private double centerX;
+    private double centerY;
+
+    private void sync() {
+        if (zoom != cachedZoom || centerLat != cachedLat || centerLon != cachedLon) {
+            worldSize = WebMercator.worldSize(zoom);
+            centerX = WebMercator.unitX(centerLon) * worldSize;
+            centerY = WebMercator.unitY(centerLat) * worldSize;
+            cachedZoom = zoom;
+            cachedLat = centerLat;
+            cachedLon = centerLon;
+        }
+    }
+
     @Override public double toX(double lat, double lon) {
-        return WebMercator.x(lon, zoom) - WebMercator.x(centerLon, zoom) + width / 2;
+        return pixelX(WebMercator.unitX(lon));
     }
 
     @Override public double toY(double lat, double lon) {
-        return WebMercator.y(lat, zoom) - WebMercator.y(centerLat, zoom) + height / 2;
+        return pixelY(WebMercator.unitY(lat));
+    }
+
+    /** Screen x of a point given by {@link WebMercator#unitX}: no trigonometry, for drawing many points. */
+    public double pixelX(double unitX) {
+        sync();
+        return unitX * worldSize - centerX + width / 2;
+    }
+
+    /** Screen y of a point given by {@link WebMercator#unitY}: no trigonometry, for drawing many points. */
+    public double pixelY(double unitY) {
+        sync();
+        return unitY * worldSize - centerY + height / 2;
     }
 
     @Override public double toLat(double x, double y) {

@@ -3,6 +3,7 @@ import com.erp.algo.AStar;
 import com.erp.algo.Alt;
 import com.erp.algo.Dijkstra;
 import com.erp.api.TileLoader;
+import com.erp.ui.Background;
 import com.erp.core.GraphOverlay;
 import com.erp.core.PathFinder;
 import com.erp.core.RoadGraph;
@@ -58,15 +59,17 @@ public final class VisualiserView extends BorderPane{
     private Side second;
     private int start=-1;
     private int goal=-1;
+    /** Bumped whenever a running search becomes stale; results from older searches are dropped. */
+    private int searchId;
 
     private record Side(SearchRecorder recorder, PlaybackController player, Route route, double millis){
 
     }
     public VisualiserView(TileLoader tiles, Consumer<String> onError){
-        this.leftTiles = new TileLayer(tiles, left::redraw, onError);
-        this.rightTiles = new TileLayer(tiles, right::redraw, onError);
-        left.setOnViewChanged(right::redraw);
-        right.setOnViewChanged(left::redraw);
+        this.leftTiles = new TileLayer(tiles, left::requestRedraw, onError);
+        this.rightTiles = new TileLayer(tiles, right::requestRedraw, onError);
+        left.setOnViewChanged(right::requestRedraw);
+        right.setOnViewChanged(left::requestRedraw);
         left.setOnMapClicked(this::clicked);
         right.setOnMapClicked(this::clicked);
         VBox leftBox = mapCard(Cards.title("Dijkstra"), Cards.caption("Spreads in every direction"), left, leftCounter);
@@ -143,14 +146,17 @@ public final class VisualiserView extends BorderPane{
         this.overlay = overlay;
         this.start = -1;
         this.goal = -1;
+        this.searchId++;
         this.dijkstra = null;
         this.second = null;
         leftLayer = new ExploredLayer(graph);
         rightLayer = new ExploredLayer(graph);
-        left.setLayers(List.of(leftTiles, new RoadLayer(graph), leftLayer, new AttributionLayer()));
+        // Tiles and roads only change with the view; the search animation lives on the overlay.
+        left.setLayers(List.of(leftTiles, new RoadLayer(graph)), List.of(leftLayer, new AttributionLayer()));
         alt = Alt.forGraph(graph);
         landmarkLayer = new LandmarkLayer(graph);
-        right.setLayers(List.of(rightTiles, new RoadLayer(graph), rightLayer, landmarkLayer, new AttributionLayer()));
+        right.setLayers(List.of(rightTiles, new RoadLayer(graph)),
+                List.of(rightLayer, landmarkLayer, new AttributionLayer()));
         describeRightSide();
         viewport.fit(minLat, minLon, maxLat, maxLon);
         leftCounter.setText("Dijkstra");
@@ -167,6 +173,7 @@ public final class VisualiserView extends BorderPane{
         if (start < 0 || goal >= 0){
             start = node;
             goal = -1;
+            searchId++;
             dijkstra = null;
             second = null;
             leftLayer.setSearch(null, null);
@@ -175,12 +182,7 @@ public final class VisualiserView extends BorderPane{
         }
         else{
             goal=node;
-            dijkstra = run(new Dijkstra());
-            second = run(rightFinder());
-            leftLayer.setSearch(dijkstra.recorder(), dijkstra.route());
-            rightLayer.setSearch(second.recorder(), second.route());
-            forBoth(PlaybackController::play);
-            hint.setText("Playing. Click again to choose a new start.");
+            startSearch();
         }
         leftLayer.setEndpoints(start, goal);
         rightLayer.setEndpoints(start, goal);
@@ -215,18 +217,48 @@ public final class VisualiserView extends BorderPane{
     private void rightAlgorithmChanged() {
         describeRightSide();
         if (graph != null && start >= 0 && goal >= 0) {
-            dijkstra = run(new Dijkstra());
-            second = run(rightFinder());
-            leftLayer.setSearch(dijkstra.recorder(), dijkstra.route());
-            rightLayer.setSearch(second.recorder(), second.route());
-            forBoth(PlaybackController::play);
+            startSearch();
         } else {
             rightCounter.setText(rightName());
         }
         refresh();
     }
 
-    private Side run(PathFinder finder){
+    /** Runs both searches on the background thread so the UI stays responsive. */
+    private void startSearch() {
+        RoadGraph g = graph;
+        GraphOverlay o = overlay;
+        int s = start;
+        int t = goal;
+        PathFinder rightFinder = rightFinder();
+        int id = ++searchId;
+        dijkstra = null;
+        second = null;
+        leftLayer.setSearch(null, null);
+        rightLayer.setSearch(null, null);
+        hint.setText("Searching…");
+        Background.run(
+                () -> new Side[]{run(new Dijkstra(), g, o, s, t), run(rightFinder, g, o, s, t)},
+                sides -> {
+                    if (id != searchId) {
+                        return; // superseded by a newer click, algorithm switch or area
+                    }
+                    dijkstra = sides[0];
+                    second = sides[1];
+                    leftLayer.setSearch(dijkstra.recorder(), dijkstra.route());
+                    rightLayer.setSearch(second.recorder(), second.route());
+                    forBoth(PlaybackController::play);
+                    hint.setText("Playing. Click again to choose a new start.");
+                    refresh();
+                },
+                message -> {
+                    if (id == searchId) {
+                        hint.setText("Search failed: " + message);
+                    }
+                });
+    }
+
+    private static Side run(PathFinder finder, RoadGraph graph, GraphOverlay overlay, int start, int goal){
         SearchRecorder recorder = new SearchRecorder();
         Route route = finder.find(graph, overlay, start, goal, recorder);
         long best = Long.MAX_VALUE;
@@ -262,8 +294,8 @@ public final class VisualiserView extends BorderPane{
             leftCounter.setText(counter("Dijkstra", dijkstra));
             rightCounter.setText(counter(rightName(), second));
         }
-        left.redraw();
-        right.redraw();
+        left.redrawOverlay();
+        right.redrawOverlay();
     }
     private static String counter(String name, Side side){
         return String.format(Locale.ROOT, "%s: %d of %d nodes visited   run time %.2f ms   route %s",

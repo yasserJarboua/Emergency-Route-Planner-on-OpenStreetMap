@@ -12,13 +12,23 @@ public final class WebMercator {
     }
 
     public static double x(double lon, int zoom) {
-        return (lon + 180.0) / 360.0 * worldSize(zoom);
+        return unitX(lon) * worldSize(zoom);
     }
 
     public static double y(double lat, int zoom) {
+        return unitY(lat) * worldSize(zoom);
+    }
+
+    /** Position across the whole world map, from 0 (west) to 1 (east); independent of zoom. */
+    public static double unitX(double lon) {
+        return (lon + 180.0) / 360.0;
+    }
+
+    /** Position down the whole world map, from 0 (north) to 1 (south); independent of zoom. */
+    public static double unitY(double lat) {
         double clamped = Math.max(-MAX_LAT, Math.min(MAX_LAT, lat));
         double s = Math.sin(Math.toRadians(clamped));
-        return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * worldSize(zoom);
+        return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);
     }
 
     public static double lon(double x, int zoom) {
