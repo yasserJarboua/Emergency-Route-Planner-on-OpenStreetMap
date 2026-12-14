@@ -114,7 +114,7 @@ public final class App extends Application {
         banner = new OfflineBanner();
         map = new MapView();
         map.setId("city-map");
-        tiles = new TileLayer(loader, map::redraw, banner::show);
+        tiles = new TileLayer(loader, map::requestRedraw, banner::show);
         map.setLayers(List.of(tiles, new AttributionLayer()));
         visualiser = new VisualiserView(loader, banner::show);
         header = new AppHeader();

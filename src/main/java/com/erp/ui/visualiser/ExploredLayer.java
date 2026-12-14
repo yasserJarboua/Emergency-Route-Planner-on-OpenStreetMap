@@ -4,12 +4,21 @@ import com.erp.core.MapLayer;
 import com.erp.core.RoadGraph;
 import com.erp.core.Route;
 import com.erp.core.Viewport;
+import com.erp.ui.map.ProjectedNodes;
 import com.erp.ui.map.RoadLayer;
 import java.util.List;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 
 public final class ExploredLayer implements MapLayer{
+    /** Blue (early) to red (late), precomputed so drawing allocates no colours. */
+    private static final Color[] PALETTE = new Color[64];
+    static {
+        for (int i = 0; i < PALETTE.length; i++) {
+            PALETTE[i] = Color.hsb(240 - 240.0 * i / (PALETTE.length - 1), 0.9, 0.9);
+        }
+    }
+
     private final RoadGraph graph;
     private SearchRecorder recorder;
     private Route route;
@@ -17,8 +26,11 @@ public final class ExploredLayer implements MapLayer{
     private int start = -1;
     private int goal = -1;
 
+    private final ProjectedNodes nodes;
+
     public ExploredLayer(RoadGraph graph) {
         this.graph=graph;
+        this.nodes = new ProjectedNodes(graph);
     }
 
     public void setEndpoints(int start, int goal){
@@ -43,6 +55,9 @@ public final class ExploredLayer implements MapLayer{
             boolean[] reached = new boolean[graph.nodeCount()];
             boolean[] visited = new boolean[graph.nodeCount()];
             gc.setLineWidth(2.5);
+            // Edges arrive roughly in time order, so consecutive edges share a colour bucket:
+            // batch each run into one path instead of one strokeLine (and one Color) per edge.
+            int bucket = -1;
             for (int i = 0; i<shown; i++) {
                 SearchRecorder.Event event=events.get(i);
                 if (event.isVisit()) {
@@ -50,15 +65,26 @@ public final class ExploredLayer implements MapLayer{
                 } else {
                     Edge e=event.edge();
                     reached[e.to()] = true;
-                    gc.setStroke(Color.hsb(240 - 240 * Math.min(1, event.seconds() / max), 0.9, 0.9));
-                    RoadLayer.strokeEdge(gc, vp, graph, e);
+                    int b = (int) Math.round((PALETTE.length - 1) * Math.min(1, event.seconds() / max));
+                    if (b != bucket) {
+                        if (bucket >= 0) {
+                            gc.stroke();
+                        }
+                        bucket = b;
+                        gc.setStroke(PALETTE[b]);
+                        gc.beginPath();
+                    }
+                    nodes.addEdge(gc, vp, e);
                 }
+            }
+            if (bucket >= 0) {
+                gc.stroke();
             }
             if (shown < events.size()){
                 gc.setFill(Color.rgb(255, 235, 0));
                 for (int n = 0; n < reached.length; n++) {
                     if (reached[n] && !visited[n]) {
-                        gc.fillOval(vp.toX(graph.lat(n), graph.lon(n)) - 3, vp.toY(graph.lat(n), graph.lon(n)) - 3, 6, 6);
+                        gc.fillOval(nodes.x(vp, n) - 3, nodes.y(vp, n) - 3, 6, 6);
                     }
                 }
             } else if (route != null) {
